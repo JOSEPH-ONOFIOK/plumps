@@ -2,7 +2,7 @@
 export const site = {
   name: "Plumps",
   tagline: "Free mint. 2,500 supply.",
-  description: "2,500 big, grumpy bears who would rather be asleep. Free mint.",
+  description: "2,500 big, grumpy bears who would rather be asleep. Free mint on Robinhood Chain.",
   x: "https://x.com/plumpshq",
   // Empty hides the OpenSea link
   opensea: "",
@@ -11,7 +11,7 @@ export const site = {
   supply: 2500,
   mintPrice: "Free",
   mintDate: "TBA",
-  chain: "TBA",
+  chain: "Robinhood",
   // Not shown on the site: after this many finish, new people go to the waitlist, then sign-ups close.
   listCap: 2500,
   waitlistCap: 1000,

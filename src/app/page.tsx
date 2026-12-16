@@ -21,11 +21,11 @@ export default function Home() {
         <div className="mx-auto max-w-[80rem] px-5 pt-16 sm:px-8 md:pt-24">
           <h2 className="fat text-[clamp(2.8rem,8vw,7rem)]">This is all {supplyText}.</h2>
           <p className="mt-4 max-w-xl text-xl">One head per Plump. When they&apos;re gone, that&apos;s it. Run your hand over them, they hate it.</p>
-          <dl className="mt-10 grid grid-cols-2 gap-x-6 gap-y-8 md:grid-cols-4">
+          <dl className="mt-10 grid grid-cols-2 gap-x-6 gap-y-8 lg:grid-cols-[auto_auto_auto_auto] lg:justify-between">
             {facts.map(([k, v]) => (
               <div key={k}>
                 <dt className="text-lg font-bold">{k}</dt>
-                <dd className="fat mt-1 text-5xl sm:text-6xl">{v}</dd>
+                <dd className="fat mt-1 text-[clamp(2rem,8.5vw,3.75rem)]">{v}</dd>
               </div>
             ))}
           </dl>

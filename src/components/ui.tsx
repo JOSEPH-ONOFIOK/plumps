@@ -4,7 +4,7 @@ import { site, supplyText } from "@/lib/site";
 export function Notice() {
   return (
     <p className="on-ink bg-ink px-4 py-2.5 text-center text-lg font-extrabold text-sun sm:text-xl">
-      {site.mintPrice} mint. {supplyText} supply.
+      {site.mintPrice} mint. {supplyText} supply. {site.chain} Chain.
     </p>
   );
 }

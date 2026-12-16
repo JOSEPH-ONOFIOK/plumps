@@ -156,7 +156,7 @@ function Tasks({ entry }: { entry: PublicEntry }) {
           {err("tag")}
         </Task>
 
-        <Task title="Add your EVM wallet" done={!!d.wallet}>
+        <Task title={`Add your ${site.chain} Chain wallet`} done={!!d.wallet}>
           {d.wallet && !editing ? (
             <p className="mt-1">
               {entry.wallet!.slice(0, 6)}…{entry.wallet!.slice(-4)}{" "}
@@ -164,7 +164,7 @@ function Tasks({ entry }: { entry: PublicEntry }) {
             </p>
           ) : (
             <form onSubmit={async (e) => { e.preventDefault(); if (await run("wallet", { wallet })) setEditing(false); }} className="mt-3">
-              <label htmlFor="wallet">Paste the address only. We never ask you to sign or connect.</label>
+              <label htmlFor="wallet">Paste your 0x address. We never ask you to sign or connect.</label>
               <div className="mt-2 flex gap-2">
                 <input id="wallet" value={wallet} onChange={(e) => setWallet(e.target.value)} placeholder="0x…" spellCheck={false} autoComplete="off" className={field} />
                 <button disabled={!!busy || !WALLET.test(wallet.trim())} className="btn">Save</button>
