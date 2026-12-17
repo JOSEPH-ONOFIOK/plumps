@@ -8,10 +8,10 @@ const fat = Bagel_Fat_One({ variable: "--font-fat", subsets: ["latin"], weight: 
 const text = Gabarito({ variable: "--font-text", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"),
+  metadataBase: new URL(site.url),
   title: `${site.name}: ${site.tagline}`,
   description: site.description,
-  openGraph: { title: `${site.name}: ${site.tagline}`, description: site.description, images: ["/art/og.jpg"] },
+  openGraph: { url: site.url, siteName: site.name, title: `${site.name}: ${site.tagline}`, description: site.description, images: ["/art/og.jpg"] },
   twitter: { card: "summary_large_image", site: "@plumpshq", images: ["/art/og.jpg"] },
 };
 export const viewport: Viewport = { themeColor: "#ffc93c" };

@@ -3,6 +3,7 @@ export const site = {
   name: "Plumps",
   tagline: "Free mint. 2,500 supply.",
   description: "2,500 big, grumpy bears who would rather be asleep. Free mint on Robinhood Chain.",
+  url: "https://plumpsrh.xyz",
   x: "https://x.com/plumpshq",
   // Empty hides the OpenSea link
   opensea: "",
