@@ -51,7 +51,7 @@ export async function downloadCard(handle: string, outfit: OutfitId) {
   fit(`@${handle}`, 52, 450, body, 800);
   ctx.fillText(`@${handle}`, 56, 400);
   ctx.font = `600 32px ${body}`;
-  ctx.fillText("is on the list. Do not wake.", 56, 446);
+  ctx.fillText("wants a Plump. Do not wake.", 56, 446);
   ctx.font = `800 32px ${body}`;
   ctx.fillText(`${site.mintPrice} mint. ${supplyText} supply.`, 56, 610);
 

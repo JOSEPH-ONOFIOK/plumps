@@ -13,8 +13,9 @@ export const site = {
   mintPrice: "Free",
   mintDate: "TBA",
   chain: "Robinhood",
-  // Not shown on the site: after this many finish, new people go to the waitlist, then sign-ups close.
-  listCap: 2500,
+  // The first this-many people to finish every task get a numbered spot. After that they
+  // join the waitlist, and once that fills too, sign-ups close.
+  listCap: 1000,
   waitlistCap: 1000,
   // true = check each reply link against X. false = accept any X link and mark it "unchecked" in /admin.
   checkPostLinks: false,

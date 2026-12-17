@@ -4,6 +4,7 @@ import { useState } from "react";
 import { LuCheck, LuDownload } from "react-icons/lu";
 import Bear from "./Bear";
 import { useSession } from "./Session";
+import SpotsBar from "./Spots";
 import { downloadCard } from "@/lib/card";
 import { TASK_ORDER, WALLET, isComplete, type PublicEntry } from "@/lib/entry";
 import { PINNED_ID, X_HANDLE, site, spotLabel, supplyText, waitLabel } from "@/lib/site";
@@ -21,6 +22,7 @@ export default function ListApp() {
     <div className="mx-auto grid max-w-[80rem] gap-x-12 px-5 pt-6 sm:px-8 md:grid-cols-[1fr_1.1fr] md:pt-10">
       <div className="pb-16 md:order-2 md:min-h-[42rem] md:pb-24">
         <h1 className="fat text-[clamp(2.9rem,6.5vw,5.4rem)]">{!done ? "Get on the list." : entry.review === "approved" ? "You're in. Go to sleep." : entry.review === "rejected" ? "Not this time." : entry.spot || !entry.wait ? "Entry's in. Go to sleep." : "You're on the waitlist."}</h1>
+        <SpotsBar />
         {!ready ? <p className="mt-6 text-xl">Waking him up…</p> : !entry ? <SignIn /> : done ? <Done entry={entry} /> : <Tasks entry={entry} />}
       </div>
       <div className="mx-auto w-full max-w-[34rem] self-end md:sticky md:bottom-0 md:order-1">
@@ -200,7 +202,7 @@ function CardButtons({ handle }: { handle: string }) {
   return (
     <div className="flex flex-wrap gap-2">
       <button onClick={() => downloadCard(handle, outfit).then(() => setFailed(false), () => setFailed(true))} className="btn btn-sun"><LuDownload aria-hidden /> Download card</button>
-      <button onClick={() => open(intent("post", { text: `On the ${X_HANDLE} list. Free mint, ${supplyText} supply. Do not wake.` }))} className="btn">Post on X</button>
+      <button onClick={() => open(intent("post", { text: `I want a Plump. ${X_HANDLE}, free mint, ${supplyText} supply. Do not wake.` }))} className="btn">Post on X</button>
       {failed && <Problem>The card didn&apos;t download. Try again.</Problem>}
     </div>
   );
