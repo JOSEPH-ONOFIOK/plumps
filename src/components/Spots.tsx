@@ -57,7 +57,7 @@ function Bar({ label, taken, cap }: { label: string; taken: number; cap: number 
         <span className="fat text-4xl font-normal">{fmt(taken)}</span> of {fmt(cap)} {label} taken
       </p>
       <div role="progressbar" aria-label={`${label} taken`} aria-valuemin={0} aria-valuemax={cap} aria-valuenow={taken} className="mt-2 h-7 overflow-hidden rounded-full border-[3px] border-ink bg-white">
-        <div className="h-full rounded-r-full bg-sun transition-[width] duration-700" style={{ width: `${Math.min(100, (taken / cap) * 100)}%` }} />
+        <div className="h-full rounded-r-full bg-neon transition-[width] duration-700" style={{ width: `${Math.min(100, (taken / cap) * 100)}%` }} />
       </div>
     </>
   );

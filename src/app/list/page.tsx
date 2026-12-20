@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Join the Plumps list" };
 
 export default function ListPage() {
   return (
-    <main className="on-pink overflow-x-clip bg-pink">
+    <main className="on-green overflow-x-clip bg-green">
       <Notice />
       <Nav />
       <ListApp />

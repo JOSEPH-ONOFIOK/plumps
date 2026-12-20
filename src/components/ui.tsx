@@ -3,7 +3,7 @@ import { site, supplyText } from "@/lib/site";
 
 export function Notice() {
   return (
-    <p className="on-ink bg-ink px-4 py-2.5 text-center text-lg font-extrabold text-sun sm:text-xl">
+    <p className="on-ink bg-ink px-4 py-2.5 text-center text-lg font-extrabold text-neon sm:text-xl">
       {site.mintPrice} mint. {supplyText} supply. {site.chain} Chain.
     </p>
   );
@@ -26,10 +26,10 @@ export function Footer() {
   return (
     <footer className="on-ink bg-ink px-5 py-10 text-white sm:px-8">
       <div className="mx-auto flex max-w-[80rem] flex-wrap items-center justify-between gap-6">
-        <span className="fat text-4xl text-pink">PLUMPS</span>
+        <span className="fat text-4xl text-green">PLUMPS</span>
         <div className="flex gap-6 font-bold">
-          <Link href="/list" className="hover:text-sun">The list</Link>
-          <a href={site.x} target="_blank" rel="noreferrer" className="hover:text-sun">@plumpshq on X</a>
+          <Link href="/list" className="hover:text-neon">The list</Link>
+          <a href={site.x} target="_blank" rel="noreferrer" className="hover:text-neon">@plumpshq on X</a>
         </div>
       </div>
     </footer>

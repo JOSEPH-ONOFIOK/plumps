@@ -23,9 +23,9 @@ export default function Hero() {
       </div>
       <div className="on-ink relative z-20 bg-ink text-white">
         <div className="mx-auto flex max-w-[90rem] flex-col gap-5 px-5 py-6 sm:px-8 md:flex-row md:items-center md:justify-between">
-          <p className="fat whitespace-nowrap text-[clamp(3.2rem,9vw,7.5rem)] text-sun">{supplyText} supply</p>
+          <p className="fat whitespace-nowrap text-[clamp(3.2rem,9vw,7.5rem)] text-neon">{supplyText} supply</p>
           <div className="flex flex-wrap gap-3 md:shrink-0 md:flex-nowrap">
-            <Link href="/list" className="btn btn-pink text-lg">Join the list</Link>
+            <Link href="/list" className="btn btn-green text-lg">Join the list</Link>
             <a href={site.x} target="_blank" rel="noreferrer" className="btn text-lg">Follow on X</a>
           </div>
         </div>

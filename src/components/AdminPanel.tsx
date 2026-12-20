@@ -162,7 +162,7 @@ export default function AdminPanel() {
       </div>
       {spots && (
         <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/[.06]">
-          <div className="h-full rounded-full bg-cyan shadow-[0_0_10px_#ffb3c6]" style={{ width: `${Math.min(100, (spots.taken / spots.cap) * 100)}%` }} />
+          <div className="h-full rounded-full bg-cyan shadow-[0_0_10px_#00c805]" style={{ width: `${Math.min(100, (spots.taken / spots.cap) * 100)}%` }} />
         </div>
       )}
 
@@ -192,7 +192,7 @@ export default function AdminPanel() {
       </div>
 
       {/* ---------- bulk actions ---------- */}
-      <div className={`sticky top-0 z-20 mt-3 flex flex-wrap items-center gap-2 rounded-xl border-2 px-3 py-2 backdrop-blur ${selected.size ? "border-cyan/50 bg-[#2a1f1a]/95" : "border-transparent"}`}>
+      <div className={`sticky top-0 z-20 mt-3 flex flex-wrap items-center gap-2 rounded-xl border-2 px-3 py-2 backdrop-blur ${selected.size ? "border-cyan/50 bg-[#142018]/95" : "border-transparent"}`}>
         <label className="flex cursor-pointer items-center gap-2 font-mono text-[11px] tracking-[0.12em] text-white/60">
           <input
             type="checkbox"
@@ -231,7 +231,7 @@ function Row({ e, checked, onCheck, onDecide, busy }: { e: AdminEntry; checked: 
   const stage = stageOf(e);
   const complete = isComplete(e);
   return (
-    <li className={`grid grid-cols-[auto_1fr] gap-x-3 gap-y-2 rounded-xl border-2 p-3 transition md:grid-cols-[auto_5rem_minmax(9rem,1.2fr)_12rem_minmax(9rem,1fr)_auto] md:items-center ${checked ? "border-cyan/60 bg-cyan/[.06]" : "border-white/[.07] bg-[#2a1f1a]/70"}`}>
+    <li className={`grid grid-cols-[auto_1fr] gap-x-3 gap-y-2 rounded-xl border-2 p-3 transition md:grid-cols-[auto_5rem_minmax(9rem,1.2fr)_12rem_minmax(9rem,1fr)_auto] md:items-center ${checked ? "border-cyan/60 bg-cyan/[.06]" : "border-white/[.07] bg-[#142018]/70"}`}>
       <input type="checkbox" checked={checked} onChange={onCheck} aria-label={`Select @${e.handle}`} className="row-span-2 mt-1 h-4 w-4 accent-cyan md:row-span-1 md:mt-0" />
 
       {/* spot */}
@@ -269,7 +269,7 @@ function Row({ e, checked, onCheck, onDecide, busy }: { e: AdminEntry; checked: 
       {/* tasks */}
       <div className="col-start-2 flex items-center gap-1.5 md:col-start-auto" aria-label={`${TASK_ORDER.filter((t) => e.done[t]).length} of ${TASK_ORDER.length} tasks done`}>
         {TASK_ORDER.map((t) => (
-          <span key={t} title={`${TASK_NAMES[t]}: ${e.done[t] ? "done" : "not yet"}`} className={`h-3 w-3 rounded-sm border ${e.done[t] ? "border-lime bg-lime shadow-[0_0_6px_#ffc93c]" : "border-white/20"}`} />
+          <span key={t} title={`${TASK_NAMES[t]}: ${e.done[t] ? "done" : "not yet"}`} className={`h-3 w-3 rounded-sm border ${e.done[t] ? "border-lime bg-lime shadow-[0_0_6px_#ccff00]" : "border-white/20"}`} />
         ))}
         {e.tagLink && (
           <a href={e.tagLink} target="_blank" rel="noreferrer" className="ml-1 whitespace-nowrap font-mono text-[10px] text-cyan hover:underline" title={e.unchecked?.includes("tag") ? "Not checked against X: open it to confirm" : "Checked against X"}>
@@ -313,7 +313,7 @@ function Row({ e, checked, onCheck, onDecide, busy }: { e: AdminEntry; checked: 
 
 function Stat({ label, value, hint, tone = "text-white" }: { label: string; value: string; hint?: string; tone?: string }) {
   return (
-    <div className="rounded-xl border-2 border-white/[.07] bg-[#2a1f1a]/70 p-3">
+    <div className="rounded-xl border-2 border-white/[.07] bg-[#142018]/70 p-3">
       <p className="font-mono text-[10px] tracking-[0.2em] text-white/45">{label.toUpperCase()}</p>
       <p className={`mt-1 font-display text-2xl ${tone}`}>{value}</p>
       {hint && <p className="font-mono text-[10px] text-white/35">{hint}</p>}
@@ -353,7 +353,7 @@ function Login({ enabled, onIn }: { enabled: boolean; onIn: () => void }) {
         if (r.ok) onIn();
         else setError(r.json.error ?? "Couldn't sign in.");
       }}
-      className="mx-auto mt-16 max-w-sm rounded-2xl border-2 border-white/10 bg-[#2a1f1a]/80 p-6"
+      className="mx-auto mt-16 max-w-sm rounded-2xl border-2 border-white/10 bg-[#142018]/80 p-6"
     >
       <label htmlFor="admin-key" className="font-mono text-[11px] tracking-[0.25em] text-white/50">ADMIN KEY</label>
       <input

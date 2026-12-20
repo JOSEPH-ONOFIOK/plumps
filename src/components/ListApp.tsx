@@ -46,11 +46,11 @@ function SignIn() {
       <p>The mint is free and there are only {supplyText}. Connect X, finish five quick tasks, and leave the wallet you&apos;ll mint with.</p>
       {notice && <Problem>{notice}</Problem>}
       <div className="mt-7">
-        {auth === "x" && <button onClick={connect} className="btn btn-sun text-lg">Connect X</button>}
+        {auth === "x" && <button onClick={connect} className="btn btn-neon text-lg">Connect X</button>}
         {auth === "off" && (
           <>
             <p className="font-bold">Sign-ups aren&apos;t open yet. We&apos;ll post on X when they are.</p>
-            <a href={site.x} target="_blank" rel="noreferrer" className="btn btn-sun mt-4 text-lg">Follow {X_HANDLE}</a>
+            <a href={site.x} target="_blank" rel="noreferrer" className="btn btn-neon mt-4 text-lg">Follow {X_HANDLE}</a>
           </>
         )}
         {auth === "dev" && (
@@ -63,7 +63,7 @@ function SignIn() {
             <label htmlFor="dev" className="text-base font-bold">Local testing: type any X handle</label>
             <div className="mt-2 flex gap-2">
               <input id="dev" value={handle} onChange={(e) => setHandle(e.target.value)} placeholder="@you" className={field} />
-              <button className="btn btn-sun">Go</button>
+              <button className="btn btn-neon">Go</button>
             </div>
             {error && <Problem>{error}</Problem>}
           </form>
@@ -77,7 +77,7 @@ function Task({ title, done, children }: { title: string; done: boolean; childre
   return (
     <li className="border-b-[3px] border-ink py-5 last:border-0">
       <div className="flex items-start gap-3">
-        <span aria-hidden className={`mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full border-[3px] border-ink ${done ? "bg-sun" : "bg-white"}`}>
+        <span aria-hidden className={`mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full border-[3px] border-ink ${done ? "bg-neon" : "bg-white"}`}>
           {done && <LuCheck strokeWidth={4} className="h-4 w-4" />}
         </span>
         <div className="min-w-0 flex-1">
@@ -121,10 +121,10 @@ function Tasks({ entry }: { entry: PublicEntry }) {
         <b>@{entry.handle}</b>, {count} of {TASK_ORDER.length} done.{" "}
         <button onClick={disconnect} className="underline underline-offset-4">Not you?</button>
       </p>
-      <ol className="mt-6 rounded-[2rem] border-[3px] border-ink bg-blush px-5 sm:px-7">
+      <ol className="mt-6 rounded-[2rem] border-[3px] border-ink bg-mint px-5 sm:px-7">
         <Task title={`Follow ${X_HANDLE}`} done={!!d.follow}>
           {!d.follow && (
-            <button disabled={!!busy} onClick={() => { open(intent("follow", { screen_name: X_HANDLE.slice(1) })); run("follow", {}); }} className="btn btn-sun mt-3">Follow</button>
+            <button disabled={!!busy} onClick={() => { open(intent("follow", { screen_name: X_HANDLE.slice(1) })); run("follow", {}); }} className="btn btn-neon mt-3">Follow</button>
           )}
           {err("follow")}
         </Task>
@@ -135,7 +135,7 @@ function Tasks({ entry }: { entry: PublicEntry }) {
               {(["like", "repost"] as const).map((a) => {
                 const ok = a === "like" ? entry.liked : entry.reposted;
                 return (
-                  <button key={a} disabled={!!busy || ok} onClick={() => { open(PINNED_ID ? intent(a === "like" ? "like" : "retweet", { tweet_id: PINNED_ID }) : post); run("engage", { action: a }); }} className="btn btn-sun">
+                  <button key={a} disabled={!!busy || ok} onClick={() => { open(PINNED_ID ? intent(a === "like" ? "like" : "retweet", { tweet_id: PINNED_ID }) : post); run("engage", { action: a }); }} className="btn btn-neon">
                     {a === "like" ? (ok ? "Liked" : "Like") : ok ? "Reposted" : "Repost"}
                   </button>
                 );
@@ -148,7 +148,7 @@ function Tasks({ entry }: { entry: PublicEntry }) {
         <Task title="Reply to it and tag a friend" done={!!d.tag}>
           {!d.tag && (
             <form onSubmit={(e) => { e.preventDefault(); run("tag", { link }); }} className="mt-3 grid gap-2">
-              <button type="button" onClick={() => open(PINNED_ID ? intent("post", { in_reply_to: PINNED_ID }) : post)} className="btn btn-sun justify-self-start">Write a reply</button>
+              <button type="button" onClick={() => open(PINNED_ID ? intent("post", { in_reply_to: PINNED_ID }) : post)} className="btn btn-neon justify-self-start">Write a reply</button>
               <label htmlFor="reply" className="mt-1">Then paste the link to your reply</label>
               <div className="flex gap-2">
                 <input id="reply" value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://x.com/you/status/…" spellCheck={false} className={field} />
@@ -187,7 +187,7 @@ function Tasks({ entry }: { entry: PublicEntry }) {
                 <input type="checkbox" checked={posted} onChange={(e) => setPosted(e.target.checked)} className="mt-1 h-5 w-5 shrink-0 accent-ink" />
                 I posted my card and tagged {X_HANDLE}.
               </label>
-              <button disabled={!posted || !!busy} onClick={() => run("post", { confirm: true })} className="btn btn-pink mt-4 text-lg">Put me on the list</button>
+              <button disabled={!posted || !!busy} onClick={() => run("post", { confirm: true })} className="btn btn-green mt-4 text-lg">Put me on the list</button>
             </div>
           )}
           {err("post")}
@@ -202,7 +202,7 @@ function CardButtons({ handle }: { handle: string }) {
   const [failed, setFailed] = useState(false);
   return (
     <div className="flex flex-wrap gap-2">
-      <button onClick={() => downloadCard(handle, outfit).then(() => setFailed(false), () => setFailed(true))} className="btn btn-sun"><LuDownload aria-hidden /> Download card</button>
+      <button onClick={() => downloadCard(handle, outfit).then(() => setFailed(false), () => setFailed(true))} className="btn btn-neon"><LuDownload aria-hidden /> Download card</button>
       <button onClick={() => open(intent("post", { text: `I want a Plump. ${X_HANDLE}, free mint, ${supplyText} supply. Do not wake.` }))} className="btn">Post on X</button>
       {failed && <Problem>The card didn&apos;t download. Try again.</Problem>}
     </div>

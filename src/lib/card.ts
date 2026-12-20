@@ -14,9 +14,9 @@ export async function downloadCard(handle: string, outfit: OutfitId) {
   const fat = css.getPropertyValue("--font-fat").trim() || "sans-serif";
   const body = css.getPropertyValue("--font-text").trim() || "sans-serif";
 
-  ctx.fillStyle = "#ffc93c";
+  ctx.fillStyle = "#ccff00";
   ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = "#ffd96b";
+  ctx.fillStyle = "#d8ff3d";
   const cx = 860, cy = 420;
   for (let i = 0; i < 12; i++) {
     const a = (i * Math.PI) / 6;
@@ -39,15 +39,15 @@ export async function downloadCard(handle: string, outfit: OutfitId) {
   ctx.lineJoin = "round";
   const fatText = (text: string, x: number, y: number, size: number, max: number) => {
     fit(text, size, max, fat);
-    ctx.fillStyle = ctx.strokeStyle = "#1b1311";
+    ctx.fillStyle = ctx.strokeStyle = "#0b120c";
     ctx.lineWidth = 16;
     ctx.strokeText(text, x + 5, y + 8);
     ctx.strokeText(text, x, y);
-    ctx.fillStyle = "#f59db2";
+    ctx.fillStyle = "#00c805";
     ctx.fillText(text, x, y);
   };
   fatText("PLUMPS", 56, 180, 140, 470);
-  ctx.fillStyle = "#1b1311";
+  ctx.fillStyle = "#0b120c";
   fit(`@${handle}`, 52, 450, body, 800);
   ctx.fillText(`@${handle}`, 56, 400);
   ctx.font = `600 32px ${body}`;

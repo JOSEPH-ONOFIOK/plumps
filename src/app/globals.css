@@ -1,42 +1,42 @@
 @import "tailwindcss";
 
 @theme inline {
-  --color-sun: #ffc93c;
-  --color-beam: #ffd45c;
-  --color-pink: #f59db2;
-  --color-blush: #ffd3dc;
-  --color-ink: #1b1311;
+  --color-neon: #ccff00;
+  --color-neon-soft: #d8ff3d;
+  --color-green: #00c805;
+  --color-mint: #e8ffc4;
+  --color-ink: #0b120c;
   --font-fat: var(--font-fat);
   --font-display: var(--font-fat);
   --font-sans: var(--font-text);
   /* names used by the admin panel */
-  --color-lime: #ffc93c;
-  --color-cyan: #ffb3c6;
+  --color-lime: #ccff00;
+  --color-cyan: #00c805;
   --color-magenta: #ff7a5c;
   --font-mono: ui-monospace, Menlo, monospace;
 }
 
-html { background: #ffc93c; }
-body { color: #1b1311; font-family: var(--font-text), sans-serif; font-size: 1.0625rem; }
-:focus-visible { outline: 3px solid #1b1311; outline-offset: 3px; }
-.on-ink :focus-visible { outline-color: #ffc93c; }
+html { background: #ccff00; }
+body { color: #0b120c; font-family: var(--font-text), sans-serif; font-size: 1.0625rem; }
+:focus-visible { outline: 3px solid #0b120c; outline-offset: 3px; }
+.on-ink :focus-visible { outline-color: #ccff00; }
 button { cursor: pointer; }
 button:disabled { cursor: not-allowed; }
 
 .burst {
-  background: repeating-conic-gradient(from 4deg at 50% 78%, #ffc93c 0 11.25deg, #ffd45c 11.25deg 22.5deg);
+  background: repeating-conic-gradient(from 4deg at 50% 78%, #ccff00 0 11.25deg, #d8ff3d 11.25deg 22.5deg);
 }
 
-/* The fat pink lettering from the Plumps header */
+/* The fat green lettering from the Plumps header */
 .fat { font-family: var(--font-fat), sans-serif; line-height: 0.9; }
 .puffy {
-  color: #f59db2;
-  -webkit-text-stroke: 0.085em #1b1311;
+  color: #00c805;
+  -webkit-text-stroke: 0.085em #0b120c;
   paint-order: stroke fill;
-  text-shadow: 0.03em 0.055em 0 #1b1311;
+  text-shadow: 0.03em 0.055em 0 #0b120c;
 }
 
-.on-pink .puffy { color: #ffc93c; }
+.on-green .puffy { color: #ccff00; }
 
 /* asleep: a slow breath from the belly up */
 .breathe { transform-origin: 50% 100%; animation: breathe 4.2s ease-in-out infinite; }
@@ -57,15 +57,15 @@ button:disabled { cursor: not-allowed; }
 
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
-  border: 3px solid #1b1311; border-radius: 999px; padding: 0.7rem 1.5rem;
-  font-weight: 800; background: #fff; color: #1b1311; text-align: center;
+  border: 3px solid #0b120c; border-radius: 999px; padding: 0.7rem 1.5rem;
+  font-weight: 800; background: #fff; color: #0b120c; text-align: center;
   transition: transform 0.15s ease-out, background-color 0.15s;
 }
 .btn:active { transform: scale(1.04, 0.92); }
 .btn:disabled { opacity: 0.45; }
-.btn-pink { background: #f59db2; }
-.btn-sun { background: #ffc93c; }
-@media (hover: hover) { .btn:not(:disabled):hover { background: #ffd3dc; } }
+.btn-green { background: #00c805; }
+.btn-neon { background: #ccff00; }
+@media (hover: hover) { .btn:not(:disabled):hover { background: #e8ffc4; } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

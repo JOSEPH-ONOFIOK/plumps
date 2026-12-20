@@ -55,9 +55,9 @@ export const isComplete = (e: Pick<Entry, "done">) => TASK_ORDER.every((t) => e.
 export type AppStatus = "not_done" | "pending" | "waitlist" | "found" | "not_approved";
 export const APP_STATUS: Record<AppStatus, { label: string; color: string; icon?: boolean }> = {
   not_done: { label: "NOT DONE", color: "#ff7a5c" },
-  pending: { label: "PENDING", color: "#ffb3c6" },
+  pending: { label: "PENDING", color: "#00c805" },
   waitlist: { label: "WAITLISTED", color: "#ff8a3d" },
-  found: { label: "APPROVED", color: "#ffc93c", icon: true },
+  found: { label: "APPROVED", color: "#ccff00", icon: true },
   not_approved: { label: "NOT APPROVED", color: "#ff7a5c" },
 };
 // closed: once the list and the waitlist are both full, anyone without a

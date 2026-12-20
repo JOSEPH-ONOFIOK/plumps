@@ -17,7 +17,7 @@ export default function Home() {
       <Notice />
       <Hero />
       <Wardrobe />
-      <section id="mint" className="bg-sun">
+      <section id="mint" className="bg-neon">
         <div className="mx-auto max-w-[80rem] px-5 pt-16 sm:px-8 md:pt-24">
           <h2 className="fat text-[clamp(2.8rem,8vw,7rem)]">This is all {supplyText}.</h2>
           <p className="mt-4 max-w-xl text-xl">One head per Plump. When they&apos;re gone, that&apos;s it. Run your hand over them, they hate it.</p>
