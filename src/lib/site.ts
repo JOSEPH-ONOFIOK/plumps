@@ -15,7 +15,7 @@ export const site = {
   chain: "Robinhood",
   // The first this-many people to finish every task get a numbered spot. After that they
   // join the waitlist, and once that fills too, sign-ups close.
-  listCap: 1000,
+  listCap: 777,
   waitlistCap: 1000,
   // true = check each reply link against X. false = accept any X link and mark it "unchecked" in /admin.
   checkPostLinks: false,

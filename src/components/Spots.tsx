@@ -45,7 +45,7 @@ export default function SpotsBar() {
           <Bar label="waitlist spots" taken={spots.waitTaken ?? 0} cap={spots.waitCap} />
         </div>
       )}
-      {!full && <p className="mt-2">First {fmt(spots.cap)} to finish all five tasks get a spot. After that, it&apos;s the waitlist.</p>}
+      {!full && <p className="mt-2">Finish all five tasks to get a spot. Once they&apos;re gone, it&apos;s the waitlist.</p>}
     </div>
   );
 }
