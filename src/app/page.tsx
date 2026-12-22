@@ -17,20 +17,21 @@ export default function Home() {
       <Notice />
       <Hero />
       <Wardrobe />
-      <section id="mint" className="bg-neon">
-        <div className="mx-auto max-w-[80rem] px-5 pt-16 sm:px-8 md:pt-24">
-          <h2 className="fat text-[clamp(2.8rem,8vw,7rem)]">This is all {supplyText}.</h2>
-          <p className="mt-4 max-w-xl text-xl">One head per Plump. When they&apos;re gone, that&apos;s it. Run your hand over them, they hate it.</p>
-          <dl className="mt-10 grid grid-cols-2 gap-x-6 gap-y-8 lg:grid-cols-[auto_auto_auto_auto] lg:justify-between">
+      <section id="mint" className="night relative overflow-hidden">
+        <div aria-hidden className="grid-lines pointer-events-none absolute inset-0" />
+        <div className="relative mx-auto max-w-[80rem] px-5 pt-16 sm:px-8 md:pt-24">
+          <h2 className="fat text-[clamp(2.8rem,8vw,7rem)]">This is all <span className="glow text-neon">{supplyText}</span>.</h2>
+          <p className="mt-4 max-w-xl text-xl text-white/80">One head per Plump. When they&apos;re gone, that&apos;s it. Run your hand over them, they hate it.</p>
+          <dl className="mt-10 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
             {facts.map(([k, v]) => (
-              <div key={k}>
-                <dt className="text-lg font-bold">{k}</dt>
-                <dd className="fat mt-1 text-[clamp(2rem,8.5vw,3.75rem)]">{v}</dd>
+              <div key={k} className="panel rounded-3xl px-5 py-5">
+                <dt className="text-sm font-bold uppercase tracking-widest text-white/60">{k}</dt>
+                <dd className="fat mt-2 text-[clamp(1.7rem,4.2vw,3.2rem)] text-neon">{v}</dd>
               </div>
             ))}
           </dl>
         </div>
-        <div className="mt-12">
+        <div className="relative mt-12">
           <Crowd />
         </div>
       </section>

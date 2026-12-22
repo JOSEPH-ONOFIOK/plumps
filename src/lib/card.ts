@@ -14,18 +14,31 @@ export async function downloadCard(handle: string, outfit: OutfitId) {
   const fat = css.getPropertyValue("--font-fat").trim() || "sans-serif";
   const body = css.getPropertyValue("--font-text").trim() || "sans-serif";
 
-  ctx.fillStyle = "#ccff00";
+  ctx.fillStyle = "#050a07";
   ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = "#d8ff3d";
-  const cx = 860, cy = 420;
-  for (let i = 0; i < 12; i++) {
-    const a = (i * Math.PI) / 6;
-    ctx.beginPath();
-    ctx.moveTo(cx, cy);
-    ctx.lineTo(cx + Math.cos(a) * 1500, cy + Math.sin(a) * 1500);
-    ctx.lineTo(cx + Math.cos(a + Math.PI / 12) * 1500, cy + Math.sin(a + Math.PI / 12) * 1500);
-    ctx.fill();
-  }
+  // chart grid
+  ctx.strokeStyle = "rgba(204,255,0,0.08)";
+  ctx.lineWidth = 1;
+  for (let x = 0; x <= W; x += 60) { ctx.beginPath(); ctx.moveTo(x + 0.5, 0); ctx.lineTo(x + 0.5, H); ctx.stroke(); }
+  for (let y = 0; y <= H; y += 60) { ctx.beginPath(); ctx.moveTo(0, y + 0.5); ctx.lineTo(W, y + 0.5); ctx.stroke(); }
+  // the moon behind him
+  const cx = 860, cy = 330;
+  const halo = ctx.createRadialGradient(cx, cy, 0, cx, cy, 380);
+  halo.addColorStop(0, "rgba(204,255,0,0.55)");
+  halo.addColorStop(0.55, "rgba(0,200,5,0.2)");
+  halo.addColorStop(1, "rgba(0,200,5,0)");
+  ctx.fillStyle = halo;
+  ctx.fillRect(0, 0, W, H);
+  // a price line that only goes up
+  ctx.beginPath();
+  ctx.moveTo(0, 668);
+  [[140, 652], [230, 662], [340, 638], [440, 646], [540, 540], [620, 560], [720, 420], [800, 440], [920, 290], [1000, 310], [1200, 150]].forEach(([x, y]) => ctx.lineTo(x, y));
+  ctx.strokeStyle = "#ccff00";
+  ctx.lineWidth = 4;
+  ctx.shadowColor = "#ccff00";
+  ctx.shadowBlur = 18;
+  ctx.stroke();
+  ctx.shadowBlur = 0;
 
   const bear = new Image();
   bear.src = `/art/${outfit}.webp`;
@@ -43,15 +56,16 @@ export async function downloadCard(handle: string, outfit: OutfitId) {
     ctx.lineWidth = 16;
     ctx.strokeText(text, x + 5, y + 8);
     ctx.strokeText(text, x, y);
-    ctx.fillStyle = "#00c805";
+    ctx.fillStyle = "#ccff00";
     ctx.fillText(text, x, y);
   };
   fatText("PLUMPS", 56, 180, 140, 470);
-  ctx.fillStyle = "#0b120c";
+  ctx.fillStyle = "#ffffff";
   fit(`@${handle}`, 52, 450, body, 800);
   ctx.fillText(`@${handle}`, 56, 400);
   ctx.font = `600 32px ${body}`;
   ctx.fillText("wants a Plump. Do not wake.", 56, 446);
+  ctx.fillStyle = "#ccff00";
   ctx.font = `800 32px ${body}`;
   ctx.fillText(`${site.mintPrice} mint. ${supplyText} supply.`, 56, 610);
 

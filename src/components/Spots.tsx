@@ -45,7 +45,7 @@ export default function SpotsBar() {
           <Bar label="waitlist spots" taken={spots.waitTaken ?? 0} cap={spots.waitCap} />
         </div>
       )}
-      {!full && <p className="mt-2">Finish all five tasks to get a spot. Once they&apos;re gone, it&apos;s the waitlist.</p>}
+      {!full && <p className="mt-2 text-white/70">Finish all five tasks to get a spot. Once they&apos;re gone, it&apos;s the waitlist.</p>}
     </div>
   );
 }
@@ -54,10 +54,10 @@ function Bar({ label, taken, cap }: { label: string; taken: number; cap: number 
   return (
     <>
       <p className="text-xl font-bold">
-        <span className="fat text-4xl font-normal">{fmt(taken)}</span> of {fmt(cap)} {label} taken
+        <span className="fat glow text-4xl font-normal text-neon">{fmt(taken)}</span> of {fmt(cap)} {label} taken
       </p>
-      <div role="progressbar" aria-label={`${label} taken`} aria-valuemin={0} aria-valuemax={cap} aria-valuenow={taken} className="mt-2 h-7 overflow-hidden rounded-full border-[3px] border-ink bg-white">
-        <div className="h-full rounded-r-full bg-neon transition-[width] duration-700" style={{ width: `${Math.min(100, (taken / cap) * 100)}%` }} />
+      <div role="progressbar" aria-label={`${label} taken`} aria-valuemin={0} aria-valuemax={cap} aria-valuenow={taken} className="mt-2 h-6 overflow-hidden rounded-full border border-white/20 bg-white/[.06]">
+        <div className="h-full rounded-full bg-gradient-to-r from-green to-neon shadow-[0_0_16px_rgb(204_255_0/0.6)] transition-[width] duration-700" style={{ width: `${Math.min(100, (taken / cap) * 100)}%` }} />
       </div>
     </>
   );

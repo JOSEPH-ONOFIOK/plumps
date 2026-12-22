@@ -72,7 +72,7 @@ export default function Bear({ outfit, sizes, eager = false, talks = false }: { 
           {saying ? (
             <span className="block w-max max-w-[44vw] rounded-3xl rounded-bl-none border-[3px] border-ink bg-white px-4 py-2 text-left text-base font-extrabold sm:text-xl">{LINES[(pokes - 1) % LINES.length]}</span>
           ) : (
-            <span aria-hidden className="zzz fat block text-[clamp(1.6rem,4vw,3.4rem)] text-ink">
+            <span aria-hidden className="zzz fat glow block text-[clamp(1.6rem,4vw,3.4rem)] text-neon">
               <span className="text-[1em]">z</span>
               <span className="-translate-y-2 text-[1.3em]">z</span>
               <span className="text-[1.7em]">z</span>

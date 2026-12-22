@@ -2,10 +2,10 @@
 
 @theme inline {
   --color-neon: #ccff00;
-  --color-neon-soft: #d8ff3d;
   --color-green: #00c805;
-  --color-mint: #e8ffc4;
-  --color-ink: #0b120c;
+  --color-night: #050a07;
+  --color-panel: #0d1811;
+  --color-ink: #050a07;
   --font-fat: var(--font-fat);
   --font-display: var(--font-fat);
   --font-sans: var(--font-text);
@@ -16,27 +16,60 @@
   --font-mono: ui-monospace, Menlo, monospace;
 }
 
-html { background: #ccff00; }
-body { color: #0b120c; font-family: var(--font-text), sans-serif; font-size: 1.0625rem; }
-:focus-visible { outline: 3px solid #0b120c; outline-offset: 3px; }
-.on-ink :focus-visible { outline-color: #ccff00; }
+html { background: #050a07; }
+body { color: #f2f7ee; font-family: var(--font-text), sans-serif; font-size: 1.0625rem; }
+:focus-visible { outline: 3px solid #ccff00; outline-offset: 3px; }
+.on-neon :focus-visible { outline-color: #050a07; }
 button { cursor: pointer; }
 button:disabled { cursor: not-allowed; }
 
-.burst {
-  background: repeating-conic-gradient(from 4deg at 50% 78%, #ccff00 0 11.25deg, #d8ff3d 11.25deg 22.5deg);
+/* Night sky over a trading floor: a faint chart grid that fades out, with a green glow under it */
+.night {
+  background:
+    radial-gradient(60% 55% at 50% 100%, rgb(0 200 5 / 0.28), transparent 70%),
+    #050a07;
+}
+.grid-lines {
+  background-image:
+    linear-gradient(rgb(204 255 0 / 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(204 255 0 / 0.07) 1px, transparent 1px);
+  background-size: 72px 72px;
+  mask-image: radial-gradient(75% 70% at 50% 45%, #000 30%, transparent 80%);
+}
+/* stars: three layers of dots at different sizes */
+.stars {
+  background-image:
+    radial-gradient(1.5px 1.5px at 12% 18%, #fff9 50%, transparent 51%),
+    radial-gradient(1px 1px at 28% 62%, #fff8 50%, transparent 51%),
+    radial-gradient(2px 2px at 44% 12%, #ccff00aa 50%, transparent 51%),
+    radial-gradient(1px 1px at 63% 32%, #fff9 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 78% 8%, #fff8 50%, transparent 51%),
+    radial-gradient(1px 1px at 88% 48%, #fff7 50%, transparent 51%),
+    radial-gradient(2px 2px at 6% 44%, #ccff0099 50%, transparent 51%),
+    radial-gradient(1px 1px at 54% 52%, #fff6 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 94% 22%, #ccff0099 50%, transparent 51%);
+  animation: twinkle 6s ease-in-out infinite alternate;
+}
+@keyframes twinkle { to { opacity: 0.45; } }
+/* the moon behind the bear */
+.halo {
+  background: radial-gradient(closest-side, rgb(204 255 0 / 0.55), rgb(0 200 5 / 0.22) 55%, transparent 100%);
+  filter: blur(8px);
 }
 
-/* The fat green lettering from the Plumps header */
+/* The fat lettering from the Plumps header */
 .fat { font-family: var(--font-fat), sans-serif; line-height: 0.9; }
 .puffy {
-  color: #00c805;
-  -webkit-text-stroke: 0.085em #0b120c;
+  color: #ccff00;
+  -webkit-text-stroke: 0.085em #050a07;
   paint-order: stroke fill;
-  text-shadow: 0.03em 0.055em 0 #0b120c;
+  text-shadow: 0.03em 0.055em 0 #050a07, 0 0 0.35em rgb(204 255 0 / 0.45);
 }
+.glow { text-shadow: 0 0 0.4em rgb(204 255 0 / 0.5); }
 
-.on-green .puffy { color: #ccff00; }
+/* the stock ticker along the top */
+.ticker { display: flex; width: max-content; animation: ticker 38s linear infinite; }
+@keyframes ticker { to { transform: translateX(-50%); } }
 
 /* asleep: a slow breath from the belly up */
 .breathe { transform-origin: 50% 100%; animation: breathe 4.2s ease-in-out infinite; }
@@ -55,17 +88,27 @@ button:disabled { cursor: not-allowed; }
 @keyframes undress { from { clip-path: inset(0 0 0 0); } to { clip-path: inset(100% 0 0 0); } }
 @keyframes dress { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
 
+/* a dark glass card */
+.panel { border: 1.5px solid rgb(255 255 255 / 0.1); background: linear-gradient(180deg, rgb(255 255 255 / 0.06), rgb(255 255 255 / 0.02)); backdrop-filter: blur(6px); }
+
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
-  border: 3px solid #0b120c; border-radius: 999px; padding: 0.7rem 1.5rem;
-  font-weight: 800; background: #fff; color: #0b120c; text-align: center;
-  transition: transform 0.15s ease-out, background-color 0.15s;
+  border: 2px solid transparent; border-radius: 999px; padding: 0.7rem 1.5rem;
+  font-weight: 800; background: #fff; color: #050a07; text-align: center;
+  transition: transform 0.15s ease-out, background-color 0.15s, box-shadow 0.2s;
 }
 .btn:active { transform: scale(1.04, 0.92); }
 .btn:disabled { opacity: 0.45; }
+.btn-neon { background: #ccff00; box-shadow: 0 0 0 0 rgb(204 255 0 / 0); }
 .btn-green { background: #00c805; }
-.btn-neon { background: #ccff00; }
-@media (hover: hover) { .btn:not(:disabled):hover { background: #e8ffc4; } }
+.btn-ghost { background: transparent; color: #f2f7ee; border-color: rgb(255 255 255 / 0.35); }
+.btn-dark { background: #050a07; color: #ccff00; }
+@media (hover: hover) {
+  .btn:not(:disabled):hover { background: #e9ffa3; color: #050a07; }
+  .btn-neon:not(:disabled):hover, .btn-green:not(:disabled):hover { box-shadow: 0 0 28px rgb(204 255 0 / 0.55); }
+  .btn-ghost:not(:disabled):hover { border-color: #ccff00; }
+  .btn-dark:not(:disabled):hover { background: #050a07; color: #fff; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

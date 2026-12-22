@@ -6,7 +6,9 @@ export const metadata: Metadata = { title: "Join the Plumps list" };
 
 export default function ListPage() {
   return (
-    <main className="on-green overflow-x-clip bg-green">
+    <main className="night relative overflow-x-clip">
+      <div aria-hidden className="stars pointer-events-none absolute inset-0" />
+      <div aria-hidden className="grid-lines pointer-events-none absolute inset-0" />
       <Notice />
       <Nav />
       <ListApp />
