@@ -8,7 +8,7 @@ export const site = {
   // Empty hides the OpenSea link
   opensea: "",
   // The post people like, repost and reply to. Until it's set, those tasks open the X profile.
-  pinnedPost: "",
+  pinnedPost: "https://x.com/plumpshq/status/2135451978310603217",
   supply: 2500,
   mintPrice: "Free",
   mintDate: "TBA",
