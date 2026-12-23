@@ -50,4 +50,4 @@ export const claimShareText = (community: string) =>
 // A locked holder spot, as the claim API returns it
 export type ClaimResult = { wallet: string; n: number; community: string; at: number };
 
-export type ClaimStats = { claimed: number; cap: number; per: number; open: boolean; endsAt: number; byCommunity: Record<string, number> };
+export type ClaimStats = { claimed: number; cap: number; open: boolean; endsAt: number; byCommunity: Record<string, number> };

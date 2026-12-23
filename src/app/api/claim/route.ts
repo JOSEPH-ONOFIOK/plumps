@@ -28,8 +28,8 @@ export async function POST(req: Request) {
 const FULL = `All ${CLAIM_CAP.toLocaleString("en-US")} holder spots are claimed.`;
 const fullFor = (found: string[]) =>
   found.length === 1
-    ? `All ${CLAIM_PER} spots for ${found[0]} holders are claimed.`
-    : `All the spots for your communities (${found.join(", ")}) are claimed. ${CLAIM_PER} each.`;
+    ? `All the spots for ${found[0]} holders are claimed.`
+    : `All the spots for your communities (${found.join(", ")}) are claimed.`;
 const pub = (c: HolderClaim): ClaimResult => ({ wallet: c.wallet, n: c.n, community: c.community, at: c.at });
 
 async function claim(req: Request) {
@@ -74,7 +74,7 @@ export async function GET(req: Request) {
     return Response.json({ claim: c ? pub(c) : null }, { headers: { "Cache-Control": "no-store" } });
   }
   const s = await store.holderStats().catch(() => ({ claimed: 0, byCommunity: {} }));
-  const data: ClaimStats = { ...s, cap: CLAIM_CAP, per: CLAIM_PER, open: claimLive(), endsAt: CLAIM_ENDS };
+  const data: ClaimStats = { ...s, cap: CLAIM_CAP, open: claimLive(), endsAt: CLAIM_ENDS };
   // not cached by the CDN while hidden, so an admin's answer never reaches the public
   return Response.json(data, { headers: { "Cache-Control": CLAIM_PUBLIC ? "public, s-maxage=15, stale-while-revalidate=30" : "private, no-store" } });
 }

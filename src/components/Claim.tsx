@@ -86,7 +86,7 @@ function Bar({ stats }: { stats: ClaimStats | null }) {
       <div role="progressbar" aria-label="Holder spots claimed" aria-valuemin={0} aria-valuemax={cap} aria-valuenow={claimed} className="mt-2 h-6 overflow-hidden rounded-full border border-white/20 bg-white/[.06]">
         <div className="h-full rounded-full bg-gradient-to-r from-green to-neon shadow-[0_0_16px_rgb(204_255_0/0.6)] transition-[width] duration-700" style={{ width: `${Math.min(100, (claimed / cap) * 100)}%` }} />
       </div>
-      <p className="mt-2 text-white/70">{claimed >= cap ? "Every holder spot is gone." : `${CLAIM_PER} spots per community, ${fmt(cap - claimed)} left. First come, one per wallet.`}</p>
+      <p className="mt-2 text-white/70">{claimed >= cap ? "Every holder spot is gone." : `${fmt(cap - claimed)} left. First come, one per wallet.`}</p>
     </div>
   );
 }
@@ -168,7 +168,7 @@ function ClaimBox({ onClaimed, ended }: { onClaimed: () => void; ended: boolean 
       const res = await fetch("/api/claim", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ wallet, check }) });
       const d = await res.json();
       if (d.eligible) {
-        if (!d.open.length) setError(d.eligible.length === 1 ? `All ${CLAIM_PER} spots for ${d.eligible[0]} holders are claimed.` : `All the spots for your communities are claimed. ${CLAIM_PER} each.`);
+        if (!d.open.length) setError(d.eligible.length === 1 ? `All the spots for ${d.eligible[0]} holders are claimed.` : "All the spots for your communities are claimed.");
         else setChecked({ wallet, eligible: d.eligible, open: d.open });
       } else if (d.claim) {
         localStorage.setItem(SAVED, d.claim.wallet);
@@ -307,9 +307,7 @@ function Orbit({ stats, now }: { stats: ClaimStats | null; now: number | null })
                 <div className="orbit-upright group flex flex-col items-center">
                   <Logo name={c.name} className="w-full border-[3px] border-white/20 transition duration-300 group-hover:scale-110 group-hover:border-neon group-hover:shadow-[0_0_28px_rgb(204_255_0/0.55)]" />
                   <span className="mt-1.5 hidden w-[150%] text-center text-[0.72rem] font-extrabold leading-tight sm:block">{c.name}</span>
-                  <span className={`mt-0.5 hidden text-[0.62rem] font-extrabold uppercase sm:block ${claimed >= CLAIM_PER ? "text-white/40" : "text-green"}`}>
-                    {claimed >= CLAIM_PER ? "Full" : `${CLAIM_PER - claimed}/${CLAIM_PER} left`}
-                  </span>
+                  {claimed >= CLAIM_PER && <span className="mt-0.5 hidden text-[0.62rem] font-extrabold uppercase text-white/40 sm:block">Full</span>}
                 </div>
               </li>
             );
