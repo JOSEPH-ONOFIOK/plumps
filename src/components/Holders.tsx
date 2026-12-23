@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CLAIM_CAP, COMMUNITIES } from "@/lib/claim";
+import { CLAIM_PER, COMMUNITIES } from "@/lib/claim";
 
 // Home page: the partner communities, and the way to the holder claim
 export default function Holders() {
@@ -11,7 +11,7 @@ export default function Holders() {
           <h2 className="fat mt-2 text-[clamp(2.4rem,5vw,4rem)]">
             Holding one of these? <span className="glow text-neon">Claim free.</span>
           </h2>
-          <p className="mt-3 text-lg text-white/75">{CLAIM_CAP} spots for holders of {COMMUNITIES.length} Robinhood Chain communities, on top of the list. First come.</p>
+          <p className="mt-3 text-lg text-white/75">{CLAIM_PER} spots for each of {COMMUNITIES.length} Robinhood Chain communities, on top of the list. First come.</p>
           <Link href="/claim" className="btn btn-neon mt-6 text-lg">Check your wallet</Link>
         </div>
         <ul aria-label="Communities that can claim" className="flex max-w-xl flex-wrap gap-2 md:justify-end">

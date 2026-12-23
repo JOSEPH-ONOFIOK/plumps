@@ -29,12 +29,13 @@ export const logoOf = (name?: string) => COMMUNITIES.find((c) => c.name === name
 
 // false: the claim is hidden. /claim and its API answer 404 to everyone but a signed-in admin,
 // and the links to it (nav, footer, ticker, home page section) are left out.
-export const CLAIM_PUBLIC = false;
+export const CLAIM_PUBLIC = true;
 
 // false: the claim is closed. New claims are refused; locked spots stay.
 export const CLAIM_OPEN = true;
-// Holder spots in total, first come. Enforced in the database, so it can't be passed.
-export const CLAIM_CAP = 300;
+// Holder spots per community, first come. Enforced in the database, so it can't be passed.
+export const CLAIM_PER = 60;
+export const CLAIM_CAP = CLAIM_PER * COMMUNITIES.length;
 
 // The post a holder shares once their spot is locked
 export const claimShareText = (community: string) =>
@@ -43,4 +44,4 @@ export const claimShareText = (community: string) =>
 // A locked holder spot, as the claim API returns it
 export type ClaimResult = { wallet: string; n: number; community: string; at: number };
 
-export type ClaimStats = { claimed: number; cap: number; open: boolean; byCommunity: Record<string, number> };
+export type ClaimStats = { claimed: number; cap: number; per: number; open: boolean; byCommunity: Record<string, number> };

@@ -1,6 +1,6 @@
 import { bad } from "@/lib/server/api";
 import { clientIp } from "@/lib/server/auth";
-import { CLAIM_CAP, CLAIM_OPEN, CLAIM_PUBLIC, type ClaimResult, type ClaimStats } from "@/lib/claim";
+import { CLAIM_CAP, CLAIM_OPEN, CLAIM_PER, CLAIM_PUBLIC, type ClaimResult, type ClaimStats } from "@/lib/claim";
 import { isAdmin } from "@/lib/server/admin";
 import { WALLET } from "@/lib/entry";
 import { findHoldings, isBurn } from "@/lib/server/holdings";
@@ -8,7 +8,7 @@ import { store, type HolderClaim } from "@/lib/server/store";
 
 // POST { wallet } → claims a holder spot for that wallet. No X account, no signing:
 // if the wallet holds a listed NFT on Robinhood Chain it gets the next spot, one per
-// wallet, up to CLAIM_CAP. Asking again for a wallet that already claimed returns its spot.
+// wallet, up to CLAIM_PER per community. Asking again for a wallet that already claimed returns its spot.
 // Hidden until CLAIM_PUBLIC: answers like it isn't there, except to a signed-in admin
 const hidden = async () => !CLAIM_PUBLIC && !(await isAdmin());
 const notFound = () => new Response("Not found", { status: 404 });
@@ -24,6 +24,10 @@ export async function POST(req: Request) {
 }
 
 const FULL = `All ${CLAIM_CAP.toLocaleString("en-US")} holder spots are claimed.`;
+const fullFor = (found: string[]) =>
+  found.length === 1
+    ? `All ${CLAIM_PER} spots for ${found[0]} holders are claimed.`
+    : `All the spots for your communities (${found.join(", ")}) are claimed. ${CLAIM_PER} each.`;
 const pub = (c: HolderClaim): ClaimResult => ({ wallet: c.wallet, n: c.n, community: c.community, at: c.at });
 
 async function claim(req: Request) {
@@ -46,8 +50,8 @@ async function claim(req: Request) {
       ? bad("We couldn't read Robinhood Chain just now. Try again in a minute.", 503)
       : bad("No NFT from the listed communities in this wallet on Robinhood Chain.");
   }
-  const r = await store.claimHolder(wallet, found[0]);
-  if (r === "full") return bad(FULL, 409);
+  const r = await store.claimHolder(wallet, found);
+  if (r === "full") return bad(fullFor(found), 409);
   return Response.json({ claim: pub(r) });
 }
 
@@ -62,7 +66,7 @@ export async function GET(req: Request) {
     return Response.json({ claim: c ? pub(c) : null }, { headers: { "Cache-Control": "no-store" } });
   }
   const s = await store.holderStats().catch(() => ({ claimed: 0, byCommunity: {} }));
-  const data: ClaimStats = { ...s, cap: CLAIM_CAP, open: CLAIM_OPEN };
+  const data: ClaimStats = { ...s, cap: CLAIM_CAP, per: CLAIM_PER, open: CLAIM_OPEN };
   // not cached by the CDN while hidden, so an admin's answer never reaches the public
   return Response.json(data, { headers: { "Cache-Control": CLAIM_PUBLIC ? "public, s-maxage=15, stale-while-revalidate=30" : "private, no-store" } });
 }

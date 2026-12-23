@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { CLAIM_CAP, COMMUNITIES, claimShareText, logoOf, type ClaimResult, type ClaimStats } from "@/lib/claim";
+import { CLAIM_CAP, CLAIM_PER, COMMUNITIES, claimShareText, logoOf, type ClaimResult, type ClaimStats } from "@/lib/claim";
 import { WALLET } from "@/lib/entry";
 
 const fmt = (n: number) => n.toLocaleString("en-US");
@@ -49,7 +49,7 @@ function Bar({ stats }: { stats: ClaimStats | null }) {
       <div role="progressbar" aria-label="Holder spots claimed" aria-valuemin={0} aria-valuemax={cap} aria-valuenow={claimed} className="mt-2 h-6 overflow-hidden rounded-full border border-white/20 bg-white/[.06]">
         <div className="h-full rounded-full bg-gradient-to-r from-green to-neon shadow-[0_0_16px_rgb(204_255_0/0.6)] transition-[width] duration-700" style={{ width: `${Math.min(100, (claimed / cap) * 100)}%` }} />
       </div>
-      <p className="mt-2 text-white/70">{claimed >= cap ? "Every holder spot is gone." : `${fmt(cap - claimed)} left. First come, one per wallet.`}</p>
+      <p className="mt-2 text-white/70">{claimed >= cap ? "Every holder spot is gone." : `${CLAIM_PER} spots per community, ${fmt(cap - claimed)} left. First come, one per wallet.`}</p>
     </div>
   );
 }
@@ -173,7 +173,9 @@ function Orbit({ stats }: { stats: ClaimStats | null }) {
                 <div className="orbit-upright group flex flex-col items-center">
                   <Logo name={c.name} className="w-full border-[3px] border-white/20 transition duration-300 group-hover:scale-110 group-hover:border-neon group-hover:shadow-[0_0_28px_rgb(204_255_0/0.55)]" />
                   <span className="mt-1.5 hidden w-[150%] text-center text-[0.72rem] font-extrabold leading-tight sm:block">{c.name}</span>
-                  {claimed > 0 && <span className="mt-0.5 hidden text-[0.62rem] font-extrabold uppercase text-green sm:block">{fmt(claimed)} claimed</span>}
+                  <span className={`mt-0.5 hidden text-[0.62rem] font-extrabold uppercase sm:block ${claimed >= CLAIM_PER ? "text-white/40" : "text-green"}`}>
+                    {claimed >= CLAIM_PER ? "Full" : `${CLAIM_PER - claimed}/${CLAIM_PER} left`}
+                  </span>
                 </div>
               </li>
             );
