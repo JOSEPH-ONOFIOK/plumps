@@ -1,8 +1,11 @@
 // Cuts the Plumps out of their flat grey background: node scripts/cutout.mjs
+// (run scripts/green-fur.mjs first: the green bear in the middle of the claim page)
 // All three share one pose and one 1024px frame, so the outputs stay aligned.
 import sharp from "sharp";
 
-const IN = ["plain", "cap-hoodie", "top-hat"];
+const IN = ["plain", "cap-hoodie", "top-hat", "green-fur"];
+// not an outfit: only the big picture, for the claim page
+const ART_ONLY = new Set(["green-fur"]);
 for (const name of IN) {
   const { data, info } = await sharp(`assets/${name}.png`).removeAlpha().raw().toBuffer({ resolveWithObject: true });
   const { width: W, height: H } = info;
@@ -40,6 +43,7 @@ for (const name of IN) {
   }
   const img = sharp(rgba, { raw: { width: W, height: H, channels: 4 } });
   await img.clone().webp({ quality: 92, alphaQuality: 100 }).toFile(`public/art/${name}.webp`);
+  if (ART_ONLY.has(name)) continue;
   // head only, for the outfit picker
   await img.clone().extract({ left: 190, top: 40, width: 600, height: 600 }).resize(128, 128).webp({ quality: 90 }).toFile(`public/art/${name}-head.webp`);
   // whole bear with a heavy outline that survives being drawn at 25px, for the 2,500 crowd

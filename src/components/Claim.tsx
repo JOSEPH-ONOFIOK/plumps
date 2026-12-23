@@ -164,7 +164,7 @@ function Orbit({ stats }: { stats: ClaimStats | null }) {
         {/* the bear in the middle */}
         <div aria-hidden className="halo absolute inset-[24%] rounded-full" />
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/art/cap-hoodie.webp" alt="" className="breathe absolute left-1/2 top-[22%] w-[46%] -translate-x-1/2 [mask-image:linear-gradient(#000_62%,transparent_92%)]" />
+        <img src="/art/green-fur.webp" alt="" className="breathe absolute left-1/2 top-[22%] w-[46%] -translate-x-1/2 [mask-image:linear-gradient(#000_62%,transparent_92%)]" />
         <ul className="orbit-spin absolute inset-0">
           {COMMUNITIES.map((c, i) => {
             const claimed = stats?.byCommunity[c.name] ?? 0;
