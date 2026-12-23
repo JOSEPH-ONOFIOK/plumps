@@ -1,6 +1,7 @@
 import { bad } from "@/lib/server/api";
 import { clientIp } from "@/lib/server/auth";
-import { CLAIM_CAP, CLAIM_OPEN, type ClaimResult, type ClaimStats } from "@/lib/claim";
+import { CLAIM_CAP, CLAIM_OPEN, CLAIM_PUBLIC, type ClaimResult, type ClaimStats } from "@/lib/claim";
+import { isAdmin } from "@/lib/server/admin";
 import { WALLET } from "@/lib/entry";
 import { findHoldings, isBurn } from "@/lib/server/holdings";
 import { store, type HolderClaim } from "@/lib/server/store";
@@ -8,7 +9,12 @@ import { store, type HolderClaim } from "@/lib/server/store";
 // POST { wallet } → claims a holder spot for that wallet. No X account, no signing:
 // if the wallet holds a listed NFT on Robinhood Chain it gets the next spot, one per
 // wallet, up to CLAIM_CAP. Asking again for a wallet that already claimed returns its spot.
+// Hidden until CLAIM_PUBLIC: answers like it isn't there, except to a signed-in admin
+const hidden = async () => !CLAIM_PUBLIC && !(await isAdmin());
+const notFound = () => new Response("Not found", { status: 404 });
+
 export async function POST(req: Request) {
+  if (await hidden()) return notFound();
   try {
     return await claim(req);
   } catch (e) {
@@ -48,6 +54,7 @@ async function claim(req: Request) {
 // GET → holder spots claimed, in total and per community
 //     ?wallet=0x… → that wallet's spot, if it has one
 export async function GET(req: Request) {
+  if (await hidden()) return notFound();
   const wallet = new URL(req.url).searchParams.get("wallet");
   if (wallet) {
     if (!WALLET.test(wallet)) return bad("Not a wallet.");
@@ -56,5 +63,6 @@ export async function GET(req: Request) {
   }
   const s = await store.holderStats().catch(() => ({ claimed: 0, byCommunity: {} }));
   const data: ClaimStats = { ...s, cap: CLAIM_CAP, open: CLAIM_OPEN };
-  return Response.json(data, { headers: { "Cache-Control": "public, s-maxage=15, stale-while-revalidate=30" } });
+  // not cached by the CDN while hidden, so an admin's answer never reaches the public
+  return Response.json(data, { headers: { "Cache-Control": CLAIM_PUBLIC ? "public, s-maxage=15, stale-while-revalidate=30" : "private, no-store" } });
 }

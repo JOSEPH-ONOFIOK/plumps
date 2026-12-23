@@ -27,6 +27,10 @@ export const COMMUNITIES: Community[] = [
 
 export const logoOf = (name?: string) => COMMUNITIES.find((c) => c.name === name)?.logo;
 
+// false: the claim is hidden. /claim and its API answer 404 to everyone but a signed-in admin,
+// and the links to it (nav, footer, ticker, home page section) are left out.
+export const CLAIM_PUBLIC = false;
+
 // false: the claim is closed. New claims are refused; locked spots stay.
 export const CLAIM_OPEN = true;
 // Holder spots in total, first come. Enforced in the database, so it can't be passed.
