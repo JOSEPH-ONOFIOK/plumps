@@ -114,3 +114,15 @@ button:disabled { cursor: not-allowed; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .leaving { visibility: hidden; }
 }
+
+/* the holder claim: community logos on a slow ring. Each item sits on the ring at
+   angle --a, and spins back the other way so its logo stays upright. */
+.orbit { container-type: inline-size; }
+.orbit-spin { animation: orbit 80s linear infinite; }
+.orbit-item {
+  position: absolute; left: 50%; top: 50%; width: 15%;
+  transform: translate(-50%, -50%) rotate(var(--a)) translateY(-41cqw) rotate(calc(-1 * var(--a)));
+}
+.orbit-upright { animation: orbit 80s linear infinite reverse; }
+.orbit:hover .orbit-spin, .orbit:hover .orbit-upright, .orbit:focus-within .orbit-spin, .orbit:focus-within .orbit-upright { animation-play-state: paused; }
+@keyframes orbit { to { transform: rotate(360deg); } }

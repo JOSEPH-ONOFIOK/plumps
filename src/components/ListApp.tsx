@@ -47,7 +47,7 @@ function SignIn() {
       <p className="text-white/80">The mint is free and there are only {supplyText}. Connect X, finish five quick tasks, and leave the wallet you&apos;ll mint with.</p>
       {notice && <Problem>{notice}</Problem>}
       <div className="mt-7">
-        {auth === "x" && <button onClick={connect} className="btn btn-neon text-lg">Connect X</button>}
+        {auth === "x" && <button onClick={() => connect()} className="btn btn-neon text-lg">Connect X</button>}
         {auth === "off" && (
           <>
             <p className="font-bold">Sign-ups aren&apos;t open yet. We&apos;ll post on X when they are.</p>

@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { cookieBase, sign, unsign } from "./auth";
 import type { Entry } from "../entry";
 import { site } from "../site";
+import { CLAIM_CAP } from "../claim";
 
 // Storage:
 //   Upstash Redis   when UPSTASH_REDIS_REST_URL + UPSTASH_REDIS_REST_TOKEN are set.
@@ -37,7 +38,17 @@ interface Store {
   recentLocks(n: number): Promise<Lock[]>;
   // Everything the live widgets show (spots, ticker, top inviters), in one read
   pulse(recent: number, top: number): Promise<PulseData>;
+  // Holder claim: the next holder spot for this wallet, or the one it already has.
+  // Atomic, like claimSpot: never past the cap. "full": no spots left.
+  claimHolder(wallet: string, community: string): Promise<HolderClaim | "full">;
+  // The spot this wallet claimed, if any
+  holderOf(wallet: string): Promise<HolderClaim | null>;
+  holderStats(): Promise<{ claimed: number; byCommunity: Record<string, number> }>;
+  // Every holder claim, for the admin export
+  holderAll(): Promise<HolderClaim[]>;
 }
+
+export type HolderClaim = { wallet: string; n: number; community: string; at: number };
 
 export type PulseData = { taken: number; waitTaken: number; recent: Lock[]; leaders: { handle: string; count: number }[] };
 
@@ -47,6 +58,7 @@ export type Lock = { handle: string; spot: number; at: number; wait?: true };
 const RECENT_MAX = 20;
 
 const CAP = site.listCap;
+const HCAP = CLAIM_CAP;
 const WCAP = site.waitlistCap;
 // Redis counter, per-person key prefix and size of each list
 const LISTS = { list: { counter: "spots", mine: "spot:", cap: CAP }, wait: { counter: "wait", mine: "wait:", cap: WCAP } } as const;
@@ -134,6 +146,27 @@ const upstash: Store = {
   async recentLocks(n) {
     return (await redis<string[]>("LRANGE", "recent", 0, n - 1)).map((v) => JSON.parse(v) as Lock);
   },
+  async claimHolder(wallet, community) {
+    const w = wallet.toLowerCase();
+    const r = await redis<string | number>("EVAL", CLAIM_HOLDER, 0, w, community, HCAP, Date.now());
+    return r === -1 ? "full" : parseHolder(w, String(r));
+  },
+  async holderOf(wallet) {
+    const v = await redis<string | null>("HGET", "hclist", wallet.toLowerCase());
+    return v ? parseHolder(wallet.toLowerCase(), v) : null;
+  },
+  async holderStats() {
+    const [n, flat] = await Promise.all([redis<string | null>("GET", "hclaims"), redis<string[]>("HGETALL", "hcby")]);
+    const byCommunity: Record<string, number> = {};
+    for (let i = 0; i < flat.length; i += 2) byCommunity[flat[i]] = Number(flat[i + 1]);
+    return { claimed: Math.min(HCAP, Number(n ?? 0)), byCommunity };
+  },
+  async holderAll() {
+    const flat = await redis<string[]>("HGETALL", "hclist");
+    const out: HolderClaim[] = [];
+    for (let i = 0; i < flat.length; i += 2) out.push(parseHolder(flat[i], flat[i + 1]));
+    return out.sort((a, b) => a.n - b.n);
+  },
   // One EVAL instead of 3 + one GET per leader: Upstash bills a script as a single command
   async pulse(nRecent, nTop) {
     const [taken, recent, top, entries, waitTaken] = await redis<[string | null, string[], string[], (string | null)[], string | null]>("EVAL", PULSE, 0, nRecent, nTop);
@@ -168,6 +201,27 @@ end
 redis.call('SET', KEYS[2], n)
 return n`;
 
+// Holder claim, in one step inside Redis: one spot per wallet, never past the cap.
+// hclist holds "n|community|time" per wallet.
+const CLAIM_HOLDER = `
+local w, c, cap, t = ARGV[1], ARGV[2], tonumber(ARGV[3]), ARGV[4]
+local mine = redis.call('HGET', 'hclist', w)
+if mine then return mine end
+local n = redis.call('INCR', 'hclaims')
+if n > cap then
+  redis.call('DECR', 'hclaims')
+  return -1
+end
+local rec = n .. '|' .. c .. '|' .. t
+redis.call('HSET', 'hclist', w, rec)
+redis.call('HINCRBY', 'hcby', c, 1)
+return rec`;
+
+function parseHolder(wallet: string, v: string): HolderClaim {
+  const [n, community, at] = v.split("|");
+  return { wallet, n: Number(n), community, at: Number(at) };
+}
+
 // ---------- Browser cookie ----------
 // No database: each visitor's entry lives in a signed cookie in their own
 // browser. Signing means it can't be edited to fake tasks. There is no shared
@@ -184,6 +238,7 @@ const DEV = process.env.NODE_ENV !== "production";
 const devEntries = new Map<string, Entry>();
 const localRefs = new Map<string, number>();
 const localLocks: Lock[] = [];
+const localHolders = new Map<string, HolderClaim>();
 
 const cookie: Store = {
   async get(handle) {
@@ -253,6 +308,26 @@ const cookie: Store = {
   },
   async recentLocks(n) {
     return localLocks.slice(0, n);
+  },
+  async claimHolder(wallet, community) {
+    const w = wallet.toLowerCase();
+    const mine = localHolders.get(w);
+    if (mine) return mine;
+    if (localHolders.size >= HCAP) return "full";
+    const rec = { wallet: w, n: localHolders.size + 1, community, at: Date.now() };
+    localHolders.set(w, rec);
+    return rec;
+  },
+  async holderOf(wallet) {
+    return localHolders.get(wallet.toLowerCase()) ?? null;
+  },
+  async holderStats() {
+    const byCommunity: Record<string, number> = {};
+    for (const v of localHolders.values()) byCommunity[v.community] = (byCommunity[v.community] ?? 0) + 1;
+    return { claimed: localHolders.size, byCommunity };
+  },
+  async holderAll() {
+    return [...localHolders.values()].sort((a, b) => a.n - b.n);
   },
 };
 

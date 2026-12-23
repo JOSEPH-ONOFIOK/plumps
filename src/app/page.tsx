@@ -1,5 +1,6 @@
 import Crowd from "@/components/Crowd";
 import Hero from "@/components/Hero";
+import Holders from "@/components/Holders";
 import Wardrobe from "@/components/Wardrobe";
 import { Footer, Notice } from "@/components/ui";
 import { site, supplyText } from "@/lib/site";
@@ -17,6 +18,7 @@ export default function Home() {
       <Notice />
       <Hero />
       <Wardrobe />
+      <Holders />
       <section id="mint" className="night relative overflow-hidden">
         <div aria-hidden className="grid-lines pointer-events-none absolute inset-0" />
         <div className="relative mx-auto max-w-[80rem] px-5 pt-16 sm:px-8 md:pt-24">

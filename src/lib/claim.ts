@@ -1,0 +1,42 @@
+// Holder claim: holders of partner Robinhood Chain collections claim a free Plumps mint spot.
+// Shared by the API and the UI. A pool of its own, separate from the numbered list.
+//
+// Paste a wallet, and if it holds one of these it gets a spot: one per wallet, first come,
+// up to CLAIM_CAP. No X account, no connecting, no signing.
+
+import { X_HANDLE, site } from "./site";
+
+// contracts: [] = not checked yet (add the address to switch it on)
+export type Community = { name: string; contracts: string[]; logo: string };
+const rh = (name: string, logo: string, ...contracts: string[]): Community => ({ name, contracts, logo: `/communities/${logo}` });
+
+export const COMMUNITIES: Community[] = [
+  rh("CCFF00", "ccff00.svg", "0x505a22ffed8d37ebe580ffd98d2cdb0021189146"),
+  rh("The Mutual Fun", "the-mutual-fun.jpg", "0x1215D567dc4E0F2999DcC262D78d1586ff97154F"), // the Seats
+  rh("Suited Ape Society", "suited-ape-society.jpg", "0xe638f58c87258ece6c0eddc46f70327663635c69"),
+  rh("Vaultlings", "vaultlings.jpg", "0x23708e501cbeaa92f45183197c673fdabf993484"),
+  rh("WIF Outlaws", "wif-outlaws.jpg", "0x12a4c7659a4b7c4a2870b5167c4f8b014c7fa690"),
+  rh("Clay Stonkz", "clay-stonks.jpg", "0xde0acefc89d4cf5f4ce45a4fb8a51aa355091b44"),
+  rh("TMO Initiates", "tmo.jpg", "0x0d58589536f442da1c192c89232448c23d8b41bb"),
+  rh("Companions by Wfit", "companions.jpg", "0x9224ab1dac093a8062119457c94a6c439e595a4c"),
+  rh("Souls.club", "soul-club.jpg", "0xd6889961584a42dc5d8196bd82a4c6d0f2b684c5"), // Digital Humans
+  rh("PERPs", "perps.jpg", "0x09d540a877a1bd07e4808e54e9de33e634cd5119"), // opensea.io/collection/perpsquad
+  rh("Spacerz", "spacerz.jpg", "0xfa4ba3b58d937a68da3abf98a1dbaaef2da090d0"), // opensea.io/collection/spacerz-rh (x.com/SpacerzNFT), not the Polygon "spacerz"
+  rh("Enter The Anime", "enter-the-anime.jpg", "0x08a72b0ad0ab7ffd1599d4b5a1b6373126ad0f68"), // opensea.io/collection/entertheanime-by-etalabs
+];
+
+export const logoOf = (name?: string) => COMMUNITIES.find((c) => c.name === name)?.logo;
+
+// false: the claim is closed. New claims are refused; locked spots stay.
+export const CLAIM_OPEN = true;
+// Holder spots in total, first come. Enforced in the database, so it can't be passed.
+export const CLAIM_CAP = 300;
+
+// The post a holder shares once their spot is locked
+export const claimShareText = (community: string) =>
+  `Claimed my free ${X_HANDLE} mint as a ${community} holder 🐻💤\n\nRobinhood Chain holders claim free 👇\n${site.url.replace(/^https?:\/\//, "")}/claim`;
+
+// A locked holder spot, as the claim API returns it
+export type ClaimResult = { wallet: string; n: number; community: string; at: number };
+
+export type ClaimStats = { claimed: number; cap: number; open: boolean; byCommunity: Record<string, number> };

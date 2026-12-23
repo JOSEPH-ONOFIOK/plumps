@@ -126,6 +126,7 @@ export default function AdminPanel() {
           <span className="hidden font-mono text-[10px] tracking-[0.2em] text-white/35 sm:inline">{loadedAt ? `UPDATED ${ago(loadedAt).toUpperCase()}` : ""}</span>
           <button onClick={load} className={`${btn} border-white/15 text-white/70 hover:border-cyan hover:text-cyan`}><LuRefreshCw /> REFRESH</button>
           <a href="/api/admin/export" className={`${btn} border-white/15 text-white/70 hover:border-lime hover:text-lime`}><LuDownload /> CSV</a>
+          <a href="/api/admin/claims" className={`${btn} border-white/15 text-white/70 hover:border-lime hover:text-lime`}><LuDownload /> HOLDERS CSV</a>
           <button
             onClick={async () => {
               await call("/api/admin/session", { method: "DELETE" });

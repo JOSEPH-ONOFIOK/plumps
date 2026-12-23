@@ -1,0 +1,60 @@
+import { bad } from "@/lib/server/api";
+import { clientIp } from "@/lib/server/auth";
+import { CLAIM_CAP, CLAIM_OPEN, type ClaimResult, type ClaimStats } from "@/lib/claim";
+import { WALLET } from "@/lib/entry";
+import { findHoldings, isBurn } from "@/lib/server/holdings";
+import { store, type HolderClaim } from "@/lib/server/store";
+
+// POST { wallet } → claims a holder spot for that wallet. No X account, no signing:
+// if the wallet holds a listed NFT on Robinhood Chain it gets the next spot, one per
+// wallet, up to CLAIM_CAP. Asking again for a wallet that already claimed returns its spot.
+export async function POST(req: Request) {
+  try {
+    return await claim(req);
+  } catch (e) {
+    console.error("claim failed", e);
+    return bad("Something went wrong. Please try again.", 500);
+  }
+}
+
+const FULL = `All ${CLAIM_CAP.toLocaleString("en-US")} holder spots are claimed.`;
+const pub = (c: HolderClaim): ClaimResult => ({ wallet: c.wallet, n: c.n, community: c.community, at: c.at });
+
+async function claim(req: Request) {
+  const body = (await req.json().catch(() => ({}))) as { wallet?: unknown };
+  const wallet = String(body.wallet ?? "").trim();
+  if (!WALLET.test(wallet) || isBurn(wallet)) return bad("That isn't a wallet you can claim with. It starts with 0x followed by 40 characters.");
+
+  // Already claimed: show their spot, even after the claim closes
+  const mine = await store.holderOf(wallet);
+  if (mine) return Response.json({ claim: pub(mine), already: true });
+  if (!CLAIM_OPEN) return bad("The holder claim is closed.", 403);
+
+  // Each check reads the chain: 15 per network every 10 minutes
+  if (!(await store.limit(`claim:${clientIp(req)}`, 15, 600))) return bad("Too many checks. Try again in a few minutes.", 429);
+  if ((await store.holderStats()).claimed >= CLAIM_CAP) return bad(FULL, 409);
+
+  const { found, down } = await findHoldings(wallet);
+  if (!found.length) {
+    return down
+      ? bad("We couldn't read Robinhood Chain just now. Try again in a minute.", 503)
+      : bad("No NFT from the listed communities in this wallet on Robinhood Chain.");
+  }
+  const r = await store.claimHolder(wallet, found[0]);
+  if (r === "full") return bad(FULL, 409);
+  return Response.json({ claim: pub(r) });
+}
+
+// GET → holder spots claimed, in total and per community
+//     ?wallet=0x… → that wallet's spot, if it has one
+export async function GET(req: Request) {
+  const wallet = new URL(req.url).searchParams.get("wallet");
+  if (wallet) {
+    if (!WALLET.test(wallet)) return bad("Not a wallet.");
+    const c = await store.holderOf(wallet).catch(() => null);
+    return Response.json({ claim: c ? pub(c) : null }, { headers: { "Cache-Control": "no-store" } });
+  }
+  const s = await store.holderStats().catch(() => ({ claimed: 0, byCommunity: {} }));
+  const data: ClaimStats = { ...s, cap: CLAIM_CAP, open: CLAIM_OPEN };
+  return Response.json(data, { headers: { "Cache-Control": "public, s-maxage=15, stale-while-revalidate=30" } });
+}
