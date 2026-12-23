@@ -6,6 +6,8 @@ import { WALLET } from "@/lib/entry";
 import { findHoldings, isBurn } from "@/lib/server/holdings";
 import { store, type HolderClaim } from "@/lib/server/store";
 
+// POST { wallet, check: true } → which listed communities this wallet holds, and which of
+// those still have spots. Claims nothing.
 // POST { wallet } → claims a holder spot for that wallet. No X account, no signing:
 // if the wallet holds a listed NFT on Robinhood Chain it gets the next spot, one per
 // wallet, up to CLAIM_PER per community. Asking again for a wallet that already claimed returns its spot.
@@ -31,7 +33,8 @@ const fullFor = (found: string[]) =>
 const pub = (c: HolderClaim): ClaimResult => ({ wallet: c.wallet, n: c.n, community: c.community, at: c.at });
 
 async function claim(req: Request) {
-  const body = (await req.json().catch(() => ({}))) as { wallet?: unknown };
+  const body = (await req.json().catch(() => ({}))) as { wallet?: unknown; check?: unknown };
+  const check = body.check === true;
   const wallet = String(body.wallet ?? "").trim();
   if (!WALLET.test(wallet) || isBurn(wallet)) return bad("That isn't a wallet you can claim with. It starts with 0x followed by 40 characters.");
 
@@ -42,13 +45,18 @@ async function claim(req: Request) {
 
   // Each check reads the chain: 15 per network every 10 minutes
   if (!(await store.limit(`claim:${clientIp(req)}`, 15, 600))) return bad("Too many checks. Try again in a few minutes.", 429);
-  if ((await store.holderStats()).claimed >= CLAIM_CAP) return bad(FULL, 409);
+  const stats = await store.holderStats();
+  if (stats.claimed >= CLAIM_CAP) return bad(FULL, 409);
 
   const { found, down } = await findHoldings(wallet);
   if (!found.length) {
     return down
       ? bad("We couldn't read Robinhood Chain just now. Try again in a minute.", 503)
       : bad("No NFT from the listed communities in this wallet on Robinhood Chain.");
+  }
+  if (check) {
+    const open = found.filter((c) => (stats.byCommunity[c] ?? 0) < CLAIM_PER);
+    return Response.json({ eligible: found, open });
   }
   const r = await store.claimHolder(wallet, found);
   if (r === "full") return bad(fullFor(found), 409);

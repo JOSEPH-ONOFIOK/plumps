@@ -148,6 +148,8 @@ function ClaimBox({ onClaimed, ended }: { onClaimed: () => void; ended: boolean 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [mine, setMine] = useState<{ claim: ClaimResult; already?: boolean } | null>(null);
+  // step 1 passed: the wallet checked and the communities it holds
+  const [checked, setChecked] = useState<{ wallet: string; eligible: string[]; open: string[] } | null>(null);
 
   // Show the ticket again to someone who claimed on this device
   useEffect(() => {
@@ -159,16 +161,16 @@ function ClaimBox({ onClaimed, ended }: { onClaimed: () => void; ended: boolean 
       .catch(() => {});
   }, []);
 
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
-    const wallet = typed.trim();
-    if (!WALLET.test(wallet)) return setError("That isn't a valid wallet. It starts with 0x followed by 40 characters.");
+  const call = async (wallet: string, check: boolean) => {
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch("/api/claim", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ wallet }) });
+      const res = await fetch("/api/claim", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ wallet, check }) });
       const d = await res.json();
-      if (d.claim) {
+      if (d.eligible) {
+        if (!d.open.length) setError(d.eligible.length === 1 ? `All ${CLAIM_PER} spots for ${d.eligible[0]} holders are claimed.` : `All the spots for your communities are claimed. ${CLAIM_PER} each.`);
+        else setChecked({ wallet, eligible: d.eligible, open: d.open });
+      } else if (d.claim) {
         localStorage.setItem(SAVED, d.claim.wallet);
         setMine({ claim: d.claim, already: d.already });
         onClaimed();
@@ -179,7 +181,14 @@ function ClaimBox({ onClaimed, ended }: { onClaimed: () => void; ended: boolean 
     setBusy(false);
   };
 
-  if (mine) return <Ticket claim={mine.claim} already={mine.already} onAnother={() => { setMine(null); setTyped(""); }} />;
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    const wallet = typed.trim();
+    if (!WALLET.test(wallet)) return setError("That isn't a valid wallet. It starts with 0x followed by 40 characters.");
+    call(wallet, true);
+  };
+
+  if (mine) return <Ticket claim={mine.claim} already={mine.already} onAnother={() => { setMine(null); setChecked(null); setTyped(""); }} />;
 
   if (ended)
     return (
@@ -190,20 +199,45 @@ function ClaimBox({ onClaimed, ended }: { onClaimed: () => void; ended: boolean 
       </div>
     );
 
+  // step 2: eligible, do the tasks, then claim
+  if (checked)
+    return (
+      <div className="panel rounded-[2rem] p-6 sm:p-8">
+        <p className="text-sm font-extrabold uppercase tracking-[0.25em] text-green">✓ You&apos;re eligible</p>
+        <div className="mt-3 flex flex-wrap items-center gap-3">
+          {checked.eligible.map((c) => (
+            <span key={c} className={`flex items-center gap-2 rounded-full border-2 py-1 pl-1 pr-3.5 font-bold ${checked.open.includes(c) ? "border-neon/50 bg-neon/[.08]" : "border-white/10 text-white/45 line-through"}`}>
+              <Logo name={c} className="w-8" />
+              {c}
+            </span>
+          ))}
+        </div>
+        <p className="mt-3 text-sm text-white/65">
+          <span className="font-mono">{short(checked.wallet)}</span> holds {checked.eligible.length === 1 ? "this community" : "these communities"}.{" "}
+          <button type="button" onClick={() => { setChecked(null); setError(null); }} className="underline underline-offset-4">Use another wallet</button>
+        </p>
+
+        <h2 className="mt-7 text-2xl font-extrabold">Do the tasks to claim</h2>
+        <p className="mt-2 text-white/80">Each one opens X. Come back here when it&apos;s done.</p>
+        <Tasks done={done} onDo={markDone} />
+        <button type="button" disabled={busy || !allDone} onClick={() => call(checked.wallet, false)} className="btn btn-neon mt-6 w-full text-lg">
+          {busy ? "Locking your spot…" : allDone ? "Claim my spot" : `Do all ${TASKS.length} tasks to claim`}
+        </button>
+        {error && <Problem>{error}</Problem>}
+      </div>
+    );
+
+  // step 1: check the wallet
   return (
     <form onSubmit={submit} className="panel rounded-[2rem] p-6 sm:p-8">
-      <h2 className="text-2xl font-extrabold">1. Do the tasks</h2>
-      <p className="mt-2 text-white/80">Each one opens X. Come back here when it&apos;s done.</p>
-      <Tasks done={done} onDo={markDone} />
-      <h2 className="mt-7 text-2xl font-extrabold">2. Paste your wallet</h2>
+      <h2 className="text-2xl font-extrabold">Check your wallet</h2>
       <label htmlFor="claim-wallet" className="mt-2 block text-white/80">
-        The Robinhood Chain wallet that holds your NFT. It&apos;s the wallet that mints. No connecting, no signing.
+        Paste the Robinhood Chain wallet that holds your NFT to see if you&apos;re eligible. It&apos;s the wallet that mints. No connecting, no signing.
       </label>
       <div className="mt-5 flex flex-col gap-2 sm:flex-row">
         <input id="claim-wallet" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="0x…" spellCheck={false} autoComplete="off" className={`${field} font-mono text-sm`} />
-        <button disabled={busy || !typed.trim() || !allDone} className="btn btn-neon shrink-0 text-lg">{busy ? "Reading the chain…" : "Claim"}</button>
+        <button disabled={busy || !typed.trim()} className="btn btn-neon shrink-0 text-lg">{busy ? "Reading the chain…" : "Check"}</button>
       </div>
-      {!allDone && <p className="mt-3 text-sm font-bold text-white/60">Do all {TASKS.length} tasks to unlock the claim.</p>}
       {error && <Problem>{error}</Problem>}
       <p className="mt-4 text-sm text-white/55">One spot per wallet. Already claimed? Paste the same wallet to see your spot.</p>
     </form>
@@ -305,7 +339,7 @@ export default function ClaimApp() {
           <h2 className="fat text-[clamp(2.2rem,4.5vw,3.6rem)]">
             Hold one? <span className="glow text-neon">Claim a free Plump.</span>
           </h2>
-          <p className="mt-4 max-w-md text-xl text-white/80">If your wallet holds any of these, you get a free mint spot of your own, on top of the list. Do the four quick tasks, paste your wallet, and it&apos;s locked. You have 24 hours.</p>
+          <p className="mt-4 max-w-md text-xl text-white/80">If your wallet holds any of these, you get a free mint spot of your own, on top of the list. Check your wallet, do four quick tasks, and it&apos;s locked. You have 24 hours.</p>
           <Bar stats={stats} />
         </div>
         <ClaimBox onClaimed={refresh} ended={ended} />
