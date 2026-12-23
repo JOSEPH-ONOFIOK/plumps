@@ -123,7 +123,7 @@ function Tasks({ entry }: { entry: PublicEntry }) {
         <button onClick={disconnect} className="underline underline-offset-4">Not you?</button>
       </p>
       <ol className="panel mt-6 rounded-[2rem] px-5 sm:px-7">
-        <Task title={`Follow ${X_HANDLE}`} done={!!d.follow}>
+        <Task title={`Follow ${X_HANDLE} and turn on notifications 🔔`} done={!!d.follow}>
           {!d.follow && (
             <button disabled={!!busy} onClick={() => { open(intent("follow", { screen_name: X_HANDLE.slice(1) })); run("follow", {}); }} className="btn btn-neon mt-3">Follow</button>
           )}

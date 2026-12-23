@@ -98,7 +98,7 @@ const TASKS_SAVED = "plumps_claim_tasks";
 // Done once opened: X doesn't say whether it happened, and the claim doesn't ask
 const post = site.pinnedPost || site.x;
 const TASKS = [
-  { id: "follow", label: `Follow ${X_HANDLE}`, button: "Follow", url: intent("follow", { screen_name: X_HANDLE.slice(1) }) },
+  { id: "follow", label: `Follow ${X_HANDLE} and turn on notifications 🔔`, button: "Follow", url: intent("follow", { screen_name: X_HANDLE.slice(1) }) },
   { id: "like", label: "Like the pinned post", button: "Like", url: PINNED_ID ? intent("like", { tweet_id: PINNED_ID }) : post },
   { id: "repost", label: "Repost it", button: "Repost", url: PINNED_ID ? intent("retweet", { tweet_id: PINNED_ID }) : post },
   { id: "quote", label: "Quote it", button: "Quote", url: intent("post", { text: claimQuoteText, url: post }) },
