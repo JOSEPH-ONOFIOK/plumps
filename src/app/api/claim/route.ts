@@ -1,6 +1,6 @@
 import { bad } from "@/lib/server/api";
 import { clientIp } from "@/lib/server/auth";
-import { CLAIM_CAP, CLAIM_OPEN, CLAIM_PER, CLAIM_PUBLIC, type ClaimResult, type ClaimStats } from "@/lib/claim";
+import { CLAIM_CAP, CLAIM_ENDS, CLAIM_PER, CLAIM_PUBLIC, claimLive, type ClaimResult, type ClaimStats } from "@/lib/claim";
 import { isAdmin } from "@/lib/server/admin";
 import { WALLET } from "@/lib/entry";
 import { findHoldings, isBurn } from "@/lib/server/holdings";
@@ -38,7 +38,7 @@ async function claim(req: Request) {
   // Already claimed: show their spot, even after the claim closes
   const mine = await store.holderOf(wallet);
   if (mine) return Response.json({ claim: pub(mine), already: true });
-  if (!CLAIM_OPEN) return bad("The holder claim is closed.", 403);
+  if (!claimLive()) return bad("The holder claim has ended.", 403);
 
   // Each check reads the chain: 15 per network every 10 minutes
   if (!(await store.limit(`claim:${clientIp(req)}`, 15, 600))) return bad("Too many checks. Try again in a few minutes.", 429);
@@ -66,7 +66,7 @@ export async function GET(req: Request) {
     return Response.json({ claim: c ? pub(c) : null }, { headers: { "Cache-Control": "no-store" } });
   }
   const s = await store.holderStats().catch(() => ({ claimed: 0, byCommunity: {} }));
-  const data: ClaimStats = { ...s, cap: CLAIM_CAP, per: CLAIM_PER, open: CLAIM_OPEN };
+  const data: ClaimStats = { ...s, cap: CLAIM_CAP, per: CLAIM_PER, open: claimLive(), endsAt: CLAIM_ENDS };
   // not cached by the CDN while hidden, so an admin's answer never reaches the public
   return Response.json(data, { headers: { "Cache-Control": CLAIM_PUBLIC ? "public, s-maxage=15, stale-while-revalidate=30" : "private, no-store" } });
 }

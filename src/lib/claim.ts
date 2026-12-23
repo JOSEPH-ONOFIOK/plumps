@@ -33,15 +33,21 @@ export const CLAIM_PUBLIC = true;
 
 // false: the claim is closed. New claims are refused; locked spots stay.
 export const CLAIM_OPEN = true;
+// The claim runs 24 hours: no new claims after this moment (Dec 24, 1:30 PM PST)
+export const CLAIM_ENDS = Date.parse("2026-12-24T21:30:00Z");
+export const claimLive = (now = Date.now()) => CLAIM_OPEN && now < CLAIM_ENDS;
 // Holder spots per community, first come. Enforced in the database, so it can't be passed.
 export const CLAIM_PER = 60;
 export const CLAIM_CAP = CLAIM_PER * COMMUNITIES.length;
 
 // The post a holder shares once their spot is locked
+// The quote task, posted before claiming
+export const claimQuoteText = `Robinhood Chain holders get a free ${X_HANDLE} mint 🐻💤 claiming mine`;
+
 export const claimShareText = (community: string) =>
   `Claimed my free ${X_HANDLE} mint as a ${community} holder 🐻💤\n\nRobinhood Chain holders claim free 👇\n${site.url.replace(/^https?:\/\//, "")}/claim`;
 
 // A locked holder spot, as the claim API returns it
 export type ClaimResult = { wallet: string; n: number; community: string; at: number };
 
-export type ClaimStats = { claimed: number; cap: number; per: number; open: boolean; byCommunity: Record<string, number> };
+export type ClaimStats = { claimed: number; cap: number; per: number; open: boolean; endsAt: number; byCommunity: Record<string, number> };

@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { CLAIM_CAP, CLAIM_PER, COMMUNITIES, claimShareText, logoOf, type ClaimResult, type ClaimStats } from "@/lib/claim";
+import { CLAIM_CAP, CLAIM_ENDS, CLAIM_PER, COMMUNITIES, claimQuoteText, claimShareText, logoOf, type ClaimResult, type ClaimStats } from "@/lib/claim";
 import { WALLET } from "@/lib/entry";
+import { PINNED_ID, X_HANDLE, site } from "@/lib/site";
 
 const fmt = (n: number) => n.toLocaleString("en-US");
 const short = (a?: string) => (a ? `${a.slice(0, 6)}…${a.slice(-4)}` : "");
@@ -19,6 +20,42 @@ function Logo({ name, className = "" }: { name?: string; className?: string }) {
 
 function Problem({ children }: { children: React.ReactNode }) {
   return <p role="alert" className="mt-4 rounded-2xl border border-[#ff7a5c]/60 bg-[#ff7a5c]/10 px-4 py-2 font-bold text-[#ffb3a3]">{children}</p>;
+}
+
+// ---------- the 24 hour countdown ----------
+// The time, once a second; null until mounted so the server and browser render the same
+function useNow() {
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => {
+    const tick = () => setNow(Date.now());
+    tick();
+    const t = setInterval(tick, 1000);
+    return () => clearInterval(t);
+  }, []);
+  return now;
+}
+
+function Countdown({ now }: { now: number | null }) {
+  const left = now === null ? null : Math.max(0, CLAIM_ENDS - now);
+  if (left === 0) return <p className="mt-5 text-2xl font-extrabold text-white/70">The holder claim has ended.</p>;
+  const s = left === null ? null : Math.floor(left / 1000);
+  const parts = s === null ? ["--", "--", "--"] : [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map((v) => String(v).padStart(2, "0"));
+  return (
+    <div className="mt-6" role="timer" aria-label="Time left to claim">
+      <p className="text-sm font-extrabold uppercase tracking-[0.25em] text-green">Claim closes in</p>
+      <div className="mt-2 flex items-start justify-center gap-2 sm:gap-3">
+        {parts.map((v, i) => (
+          <div key={i} className="flex items-start gap-2 sm:gap-3">
+            {i > 0 && <span aria-hidden className="fat pt-1 text-[clamp(2rem,5vw,3.4rem)] text-neon/70">:</span>}
+            <div className="min-w-[4.4rem] rounded-2xl border-2 border-neon/40 bg-black/50 px-3 py-1.5 shadow-[0_0_24px_rgb(204_255_0/0.18)] sm:min-w-[5.6rem]">
+              <p className="fat glow text-[clamp(2.2rem,6vw,3.8rem)] tabular-nums leading-none text-neon">{v}</p>
+              <p className="mt-1 text-[0.65rem] font-extrabold uppercase tracking-[0.2em] text-white/55">{["hours", "mins", "secs"][i]}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
 }
 
 // ---------- live count ----------
@@ -56,9 +93,58 @@ function Bar({ stats }: { stats: ClaimStats | null }) {
 
 // ---------- the claim ----------
 const SAVED = "plumps_claim_wallet";
+const TASKS_SAVED = "plumps_claim_tasks";
 
-function ClaimBox({ onClaimed }: { onClaimed: () => void }) {
+// Done once opened: X doesn't say whether it happened, and the claim doesn't ask
+const post = site.pinnedPost || site.x;
+const TASKS = [
+  { id: "follow", label: `Follow ${X_HANDLE}`, button: "Follow", url: intent("follow", { screen_name: X_HANDLE.slice(1) }) },
+  { id: "like", label: "Like the pinned post", button: "Like", url: PINNED_ID ? intent("like", { tweet_id: PINNED_ID }) : post },
+  { id: "repost", label: "Repost it", button: "Repost", url: PINNED_ID ? intent("retweet", { tweet_id: PINNED_ID }) : post },
+  { id: "quote", label: "Quote it", button: "Quote", url: intent("post", { text: claimQuoteText, url: post }) },
+] as const;
+type TaskKey = (typeof TASKS)[number]["id"];
+
+function Tasks({ done, onDo }: { done: Set<TaskKey>; onDo: (id: TaskKey) => void }) {
+  return (
+    <ol className="mt-5 grid gap-2.5">
+      {TASKS.map((t, i) => {
+        const ok = done.has(t.id);
+        return (
+          <li key={t.id} className={`flex items-center gap-3 rounded-2xl border-2 px-4 py-2.5 transition ${ok ? "border-neon/50 bg-neon/[.07]" : "border-white/10 bg-white/[.03]"}`}>
+            <span aria-hidden className={`grid h-7 w-7 shrink-0 place-items-center rounded-full border-2 text-sm font-extrabold ${ok ? "border-neon bg-neon text-ink shadow-[0_0_12px_rgb(204_255_0/0.6)]" : "border-white/30"}`}>{ok ? "✓" : i + 1}</span>
+            <span className="font-bold">{t.label}</span>
+            <button type="button" onClick={() => { openX(t.url); onDo(t.id); }} className={`btn ml-auto shrink-0 px-4 py-1.5 text-sm ${ok ? "btn-ghost" : "btn-neon"}`}>
+              {ok ? "Done" : t.button}
+              {ok && <span className="sr-only"> (open again)</span>}
+            </button>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+function ClaimBox({ onClaimed, ended }: { onClaimed: () => void; ended: boolean }) {
   const [typed, setTyped] = useState("");
+  const [done, setDone] = useState<Set<TaskKey>>(new Set());
+  // tasks done on this device before: read after mounting, so the server render matches
+  useEffect(() => {
+    const t = setTimeout(() => {
+      try {
+        const saved = JSON.parse(localStorage.getItem(TASKS_SAVED) ?? "[]") as TaskKey[];
+        if (saved.length) setDone(new Set(saved));
+      } catch {}
+    }, 0);
+    return () => clearTimeout(t);
+  }, []);
+  const markDone = (id: TaskKey) =>
+    setDone((d) => {
+      const next = new Set(d).add(id);
+      localStorage.setItem(TASKS_SAVED, JSON.stringify([...next]));
+      return next;
+    });
+  const allDone = TASKS.every((t) => done.has(t.id));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [mine, setMine] = useState<{ claim: ClaimResult; already?: boolean } | null>(null);
@@ -95,16 +181,29 @@ function ClaimBox({ onClaimed }: { onClaimed: () => void }) {
 
   if (mine) return <Ticket claim={mine.claim} already={mine.already} onAnother={() => { setMine(null); setTyped(""); }} />;
 
+  if (ended)
+    return (
+      <div className="panel rounded-[2rem] p-6 sm:p-8">
+        <h2 className="text-2xl font-extrabold">The holder claim has ended</h2>
+        <p className="mt-2 text-white/80">Claimed in time? Paste the same wallet in a moment and your spot shows here. Everyone else can still join the list.</p>
+        <a href="/list" className="btn btn-neon mt-5">Join the list</a>
+      </div>
+    );
+
   return (
     <form onSubmit={submit} className="panel rounded-[2rem] p-6 sm:p-8">
-      <h2 className="text-2xl font-extrabold">Paste your wallet</h2>
+      <h2 className="text-2xl font-extrabold">1. Do the tasks</h2>
+      <p className="mt-2 text-white/80">Each one opens X. Come back here when it&apos;s done.</p>
+      <Tasks done={done} onDo={markDone} />
+      <h2 className="mt-7 text-2xl font-extrabold">2. Paste your wallet</h2>
       <label htmlFor="claim-wallet" className="mt-2 block text-white/80">
-        The Robinhood Chain wallet that holds your NFT. It&apos;s the wallet that mints. No X, no connecting, no signing.
+        The Robinhood Chain wallet that holds your NFT. It&apos;s the wallet that mints. No connecting, no signing.
       </label>
       <div className="mt-5 flex flex-col gap-2 sm:flex-row">
         <input id="claim-wallet" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="0x…" spellCheck={false} autoComplete="off" className={`${field} font-mono text-sm`} />
-        <button disabled={busy || !typed.trim()} className="btn btn-neon shrink-0 text-lg">{busy ? "Reading the chain…" : "Claim"}</button>
+        <button disabled={busy || !typed.trim() || !allDone} className="btn btn-neon shrink-0 text-lg">{busy ? "Reading the chain…" : "Claim"}</button>
       </div>
+      {!allDone && <p className="mt-3 text-sm font-bold text-white/60">Do all {TASKS.length} tasks to unlock the claim.</p>}
       {error && <Problem>{error}</Problem>}
       <p className="mt-4 text-sm text-white/55">One spot per wallet. Already claimed? Paste the same wallet to see your spot.</p>
     </form>
@@ -143,7 +242,7 @@ function Ticket({ claim, already, onAnother }: { claim: ClaimResult; already?: b
 
 // ---------- who's eligible ----------
 // ---------- who's eligible: every community on a ring around the bear ----------
-function Orbit({ stats }: { stats: ClaimStats | null }) {
+function Orbit({ stats, now }: { stats: ClaimStats | null; now: number | null }) {
   const n = COMMUNITIES.length;
   return (
     <section aria-labelledby="who" className="relative">
@@ -152,6 +251,7 @@ function Orbit({ stats }: { stats: ClaimStats | null }) {
           <span aria-hidden className="h-2.5 w-2.5 animate-pulse rounded-full bg-neon shadow-[0_0_10px_#ccff00]" />
           Holder claim · Free mint
         </p>
+        <Countdown now={now} />
         <h1 id="who" className="fat mt-4 text-[clamp(2.4rem,6vw,4.8rem)]">
           {n} Robinhood Chain <span className="glow text-neon">communities</span> claim free
         </h1>
@@ -195,18 +295,20 @@ function Orbit({ stats }: { stats: ClaimStats | null }) {
 
 export default function ClaimApp() {
   const { stats, refresh } = useStats();
+  const now = useNow();
+  const ended = (now !== null && now >= CLAIM_ENDS) || stats?.open === false;
   return (
     <div className="relative mx-auto max-w-[72rem] px-5 pb-24 pt-8 sm:px-8 md:pt-12">
-      <Orbit stats={stats} />
+      <Orbit stats={stats} now={now} />
       <div className="mt-12 grid items-start gap-x-12 gap-y-8 md:grid-cols-[1fr_1.15fr]">
         <div>
           <h2 className="fat text-[clamp(2.2rem,4.5vw,3.6rem)]">
             Hold one? <span className="glow text-neon">Claim a free Plump.</span>
           </h2>
-          <p className="mt-4 max-w-md text-xl text-white/80">If your wallet holds any of these, you get a free mint spot of your own, on top of the list. Paste your wallet and it&apos;s locked. That&apos;s it.</p>
+          <p className="mt-4 max-w-md text-xl text-white/80">If your wallet holds any of these, you get a free mint spot of your own, on top of the list. Do the four quick tasks, paste your wallet, and it&apos;s locked. You have 24 hours.</p>
           <Bar stats={stats} />
         </div>
-        <ClaimBox onClaimed={refresh} />
+        <ClaimBox onClaimed={refresh} ended={ended} />
       </div>
     </div>
   );
