@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { CLAIM_CAP, CLAIM_ENDS, CLAIM_PER, COMMUNITIES, claimQuoteText, claimShareText, logoOf, type ClaimResult, type ClaimStats } from "@/lib/claim";
+import { CLAIM_CAP, CLAIM_ENDS, CLAIM_PER, COMMUNITIES, claimCommentText, claimShareText, logoOf, type ClaimResult, type ClaimStats } from "@/lib/claim";
 import { WALLET } from "@/lib/entry";
 import { PINNED_ID, X_HANDLE, site } from "@/lib/site";
 
@@ -101,11 +101,11 @@ const TASKS = [
   { id: "follow", label: `Follow ${X_HANDLE} and turn on notifications 🔔`, button: "Follow", url: intent("follow", { screen_name: X_HANDLE.slice(1) }) },
   { id: "like", label: "Like the pinned post", button: "Like", url: PINNED_ID ? intent("like", { tweet_id: PINNED_ID }) : post },
   { id: "repost", label: "Repost it", button: "Repost", url: PINNED_ID ? intent("retweet", { tweet_id: PINNED_ID }) : post },
-  { id: "quote", label: "Quote it", button: "Quote", url: intent("post", { text: claimQuoteText, url: post }) },
+  { id: "comment", label: "Comment on it", button: "Comment", url: PINNED_ID ? intent("post", { in_reply_to: PINNED_ID, text: claimCommentText }) : post },
 ] as const;
 type TaskKey = (typeof TASKS)[number]["id"];
 
-// The quote is the one task that needs proof: the link to it
+// The comment is the one task that needs proof: the link to it
 const QUOTE_LINK = /^(?:https?:\/\/)?(?:www\.|mobile\.)?(?:x|twitter)\.com\/(\w{1,15})\/status(?:es)?\/\d+/i;
 const quoteOk = (s: string) => {
   const m = QUOTE_LINK.exec(s.trim());
@@ -125,9 +125,9 @@ function Tasks({ done, onDo, quote, setQuote }: { done: Set<TaskKey>; onDo: (id:
               {ok ? "Done" : t.button}
               {ok && <span className="sr-only"> (open again)</span>}
             </button>
-            {t.id === "quote" && ok && (
+            {t.id === "comment" && ok && (
               <div className="basis-full pb-1 pt-1">
-                <label htmlFor="quote-link" className="text-sm font-bold text-white/80">Paste the link to your quote. No link, no claim.</label>
+                <label htmlFor="quote-link" className="text-sm font-bold text-white/80">Paste the link to your comment. No link, no claim.</label>
                 <input id="quote-link" value={quote} onChange={(e) => setQuote(e.target.value)} placeholder="https://x.com/you/status/…" spellCheck={false} autoComplete="off" className={`${field} mt-1.5 font-mono text-sm`} />
                 {quote.trim() && !quoteOk(quote) && <p className="mt-1.5 text-sm font-bold text-[#ffb3a3]">That isn&apos;t the link to your own post on X.</p>}
               </div>
@@ -236,7 +236,7 @@ function ClaimBox({ onClaimed, ended }: { onClaimed: () => void; ended: boolean 
         <p className="mt-2 text-white/80">Each one opens X. Come back here when it&apos;s done.</p>
         <Tasks done={done} onDo={markDone} quote={quote} setQuote={setQuote} />
         <button type="button" disabled={busy || !allDone} onClick={() => call(checked.wallet, false)} className="btn btn-neon mt-6 w-full text-lg">
-          {busy ? "Locking your spot…" : allDone ? "Claim my spot" : TASKS.every((t) => done.has(t.id)) ? "Paste your quote link to claim" : `Do all ${TASKS.length} tasks to claim`}
+          {busy ? "Locking your spot…" : allDone ? "Claim my spot" : TASKS.every((t) => done.has(t.id)) ? "Paste your comment link to claim" : `Do all ${TASKS.length} tasks to claim`}
         </button>
         {error && <Problem>{error}</Problem>}
       </div>

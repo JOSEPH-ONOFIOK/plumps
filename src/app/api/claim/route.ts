@@ -11,7 +11,7 @@ import { formatOnly } from "@/lib/server/xpost";
 // POST { wallet, check: true } → which listed communities this wallet holds, and which of
 // those still have spots. Claims nothing.
 // POST { wallet, quote } → claims a holder spot for that wallet. quote: the link to their
-// quote of the claim post, required, one wallet per link. No X account, no signing:
+// comment on the claim post, required, one wallet per link. No X account, no signing:
 // if the wallet holds a listed NFT on Robinhood Chain it gets the next spot, one per
 // wallet, up to CLAIM_PER per community. Asking again for a wallet that already claimed returns its spot.
 // Hidden until CLAIM_PUBLIC: answers like it isn't there, except to a signed-in admin
@@ -53,8 +53,8 @@ async function claim(req: Request) {
 
   // the quote link, before reading the chain: no claim without one
   const q = check ? null : formatOnly(String(body.quote ?? ""));
-  if (q && !q.ok) return bad("Paste the link to your quote post. It looks like x.com/you/status/123…");
-  if (q?.ok && q.link.toLowerCase().includes(`/${X_HANDLE.slice(1).toLowerCase()}/status/`)) return bad("That's our post. Paste the link to your own quote of it.");
+  if (q && !q.ok) return bad("Paste the link to your comment. It looks like x.com/you/status/123…");
+  if (q?.ok && q.link.toLowerCase().includes(`/${X_HANDLE.slice(1).toLowerCase()}/status/`)) return bad("That's our post. Paste the link to your own comment on it.");
 
   const { found, down } = await findHoldings(wallet);
   if (!found.length) {
@@ -66,10 +66,10 @@ async function claim(req: Request) {
     const open = found.filter((c) => (stats.byCommunity[c] ?? 0) < CLAIM_PER);
     return Response.json({ eligible: found, open });
   }
-  if (!q?.ok) return bad("Paste the link to your quote post.");
+  if (!q?.ok) return bad("Paste the link to your comment.");
   const r = await store.claimHolder(wallet, found, q.link);
   if (r === "full") return bad(fullFor(found), 409);
-  if (r === "quote_used") return bad("That quote link was already used to claim for another wallet. Each wallet needs its own quote.", 409);
+  if (r === "quote_used") return bad("That comment link was already used to claim for another wallet. Each wallet needs its own comment.", 409);
   return Response.json({ claim: pub(r) });
 }
 

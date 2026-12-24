@@ -41,8 +41,8 @@ export const CLAIM_PER = 60;
 export const CLAIM_CAP = CLAIM_PER * COMMUNITIES.length;
 
 // The post a holder shares once their spot is locked
-// The quote task, posted before claiming
-export const claimQuoteText = `Robinhood Chain holders get a free ${X_HANDLE} mint 🐻💤 claiming mine`;
+// The comment task's starting text, posted before claiming
+export const claimCommentText = `Claiming my free ${X_HANDLE} mint 🐻💤`;
 
 export const claimShareText = (community: string) =>
   `Claimed my free ${X_HANDLE} mint as a ${community} holder 🐻💤\n\nRobinhood Chain holders claim free 👇\n${site.url.replace(/^https?:\/\//, "")}/claim`;
