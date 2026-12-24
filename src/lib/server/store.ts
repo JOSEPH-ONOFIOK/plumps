@@ -41,7 +41,8 @@ interface Store {
   // Holder claim: the next holder spot for this wallet, or the one it already has.
   // Atomic, like claimSpot: takes a spot in the first of these communities with room,
   // never past CLAIM_PER each. "full": none of them has a spot left.
-  claimHolder(wallet: string, communities: string[]): Promise<HolderClaim | "full">;
+  // quote: the link to their quote post; one link can't claim for two wallets ("quote_used")
+  claimHolder(wallet: string, communities: string[], quote: string): Promise<HolderClaim | "full" | "quote_used">;
   // The spot this wallet claimed, if any
   holderOf(wallet: string): Promise<HolderClaim | null>;
   holderStats(): Promise<{ claimed: number; byCommunity: Record<string, number> }>;
@@ -49,7 +50,7 @@ interface Store {
   holderAll(): Promise<HolderClaim[]>;
 }
 
-export type HolderClaim = { wallet: string; n: number; community: string; at: number };
+export type HolderClaim = { wallet: string; n: number; community: string; at: number; quote?: string };
 
 export type PulseData = { taken: number; waitTaken: number; recent: Lock[]; leaders: { handle: string; count: number }[] };
 
@@ -147,10 +148,10 @@ const upstash: Store = {
   async recentLocks(n) {
     return (await redis<string[]>("LRANGE", "recent", 0, n - 1)).map((v) => JSON.parse(v) as Lock);
   },
-  async claimHolder(wallet, communities) {
+  async claimHolder(wallet, communities, quote) {
     const w = wallet.toLowerCase();
-    const r = await redis<string | number>("EVAL", CLAIM_HOLDER, 0, w, HPER, Date.now(), ...communities);
-    return r === -1 ? "full" : parseHolder(w, String(r));
+    const r = await redis<string | number>("EVAL", CLAIM_HOLDER, 0, w, HPER, Date.now(), quote, ...communities);
+    return r === -1 ? "full" : r === -2 ? "quote_used" : parseHolder(w, String(r));
   },
   async holderOf(wallet) {
     const v = await redis<string | null>("HGET", "hclist", wallet.toLowerCase());
@@ -203,27 +204,30 @@ redis.call('SET', KEYS[2], n)
 return n`;
 
 // Holder claim, in one step inside Redis: one spot per wallet, at most CLAIM_PER per community.
-// ARGV: wallet, per, time, then the communities the wallet holds, in order of preference.
+// ARGV: wallet, per, time, quote link, then the communities the wallet holds, in order of preference.
 // hclist holds "n|community|time" per wallet; hcby counts spots per community.
 const CLAIM_HOLDER = `
-local w, per, t = ARGV[1], tonumber(ARGV[2]), ARGV[3]
+local w, per, t, q = ARGV[1], tonumber(ARGV[2]), ARGV[3], ARGV[4]
 local mine = redis.call('HGET', 'hclist', w)
 if mine then return mine end
-for i = 4, #ARGV do
+local by = redis.call('HGET', 'hcquote', q)
+if by and by ~= w then return -2 end
+for i = 5, #ARGV do
   local c = ARGV[i]
   if tonumber(redis.call('HGET', 'hcby', c) or '0') < per then
     redis.call('HINCRBY', 'hcby', c, 1)
     local n = redis.call('INCR', 'hclaims')
-    local rec = n .. '|' .. c .. '|' .. t
+    local rec = n .. '|' .. c .. '|' .. t .. '|' .. q
     redis.call('HSET', 'hclist', w, rec)
+    redis.call('HSET', 'hcquote', q, w)
     return rec
   end
 end
 return -1`;
 
 function parseHolder(wallet: string, v: string): HolderClaim {
-  const [n, community, at] = v.split("|");
-  return { wallet, n: Number(n), community, at: Number(at) };
+  const [n, community, at, quote] = v.split("|");
+  return { wallet, n: Number(n), community, at: Number(at), quote: quote || undefined };
 }
 
 // ---------- Browser cookie ----------
@@ -313,14 +317,15 @@ const cookie: Store = {
   async recentLocks(n) {
     return localLocks.slice(0, n);
   },
-  async claimHolder(wallet, communities) {
+  async claimHolder(wallet, communities, quote) {
     const w = wallet.toLowerCase();
     const mine = localHolders.get(w);
     if (mine) return mine;
+    if ([...localHolders.values()].some((h) => h.quote === quote)) return "quote_used";
     const taken = (c: string) => [...localHolders.values()].filter((h) => h.community === c).length;
     const community = communities.find((c) => taken(c) < HPER);
     if (!community) return "full";
-    const rec = { wallet: w, n: localHolders.size + 1, community, at: Date.now() };
+    const rec = { wallet: w, n: localHolders.size + 1, community, at: Date.now(), quote };
     localHolders.set(w, rec);
     return rec;
   },

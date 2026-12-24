@@ -3,12 +3,15 @@ import { clientIp } from "@/lib/server/auth";
 import { CLAIM_CAP, CLAIM_ENDS, CLAIM_PER, CLAIM_PUBLIC, claimLive, type ClaimResult, type ClaimStats } from "@/lib/claim";
 import { isAdmin } from "@/lib/server/admin";
 import { WALLET } from "@/lib/entry";
+import { X_HANDLE } from "@/lib/site";
 import { findHoldings, isBurn } from "@/lib/server/holdings";
 import { store, type HolderClaim } from "@/lib/server/store";
+import { formatOnly } from "@/lib/server/xpost";
 
 // POST { wallet, check: true } → which listed communities this wallet holds, and which of
 // those still have spots. Claims nothing.
-// POST { wallet } → claims a holder spot for that wallet. No X account, no signing:
+// POST { wallet, quote } → claims a holder spot for that wallet. quote: the link to their
+// quote of the claim post, required, one wallet per link. No X account, no signing:
 // if the wallet holds a listed NFT on Robinhood Chain it gets the next spot, one per
 // wallet, up to CLAIM_PER per community. Asking again for a wallet that already claimed returns its spot.
 // Hidden until CLAIM_PUBLIC: answers like it isn't there, except to a signed-in admin
@@ -33,7 +36,7 @@ const fullFor = (found: string[]) =>
 const pub = (c: HolderClaim): ClaimResult => ({ wallet: c.wallet, n: c.n, community: c.community, at: c.at });
 
 async function claim(req: Request) {
-  const body = (await req.json().catch(() => ({}))) as { wallet?: unknown; check?: unknown };
+  const body = (await req.json().catch(() => ({}))) as { wallet?: unknown; check?: unknown; quote?: unknown };
   const check = body.check === true;
   const wallet = String(body.wallet ?? "").trim();
   if (!WALLET.test(wallet) || isBurn(wallet)) return bad("That isn't a wallet you can claim with. It starts with 0x followed by 40 characters.");
@@ -48,6 +51,11 @@ async function claim(req: Request) {
   const stats = await store.holderStats();
   if (stats.claimed >= CLAIM_CAP) return bad(FULL, 409);
 
+  // the quote link, before reading the chain: no claim without one
+  const q = check ? null : formatOnly(String(body.quote ?? ""));
+  if (q && !q.ok) return bad("Paste the link to your quote post. It looks like x.com/you/status/123…");
+  if (q?.ok && q.link.toLowerCase().includes(`/${X_HANDLE.slice(1).toLowerCase()}/status/`)) return bad("That's our post. Paste the link to your own quote of it.");
+
   const { found, down } = await findHoldings(wallet);
   if (!found.length) {
     return down
@@ -58,8 +66,10 @@ async function claim(req: Request) {
     const open = found.filter((c) => (stats.byCommunity[c] ?? 0) < CLAIM_PER);
     return Response.json({ eligible: found, open });
   }
-  const r = await store.claimHolder(wallet, found);
+  if (!q?.ok) return bad("Paste the link to your quote post.");
+  const r = await store.claimHolder(wallet, found, q.link);
   if (r === "full") return bad(fullFor(found), 409);
+  if (r === "quote_used") return bad("That quote link was already used to claim for another wallet. Each wallet needs its own quote.", 409);
   return Response.json({ claim: pub(r) });
 }
 

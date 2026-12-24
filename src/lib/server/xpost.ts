@@ -11,7 +11,7 @@ type PublicPost = { author: string; text: string; replyTo?: string; hasImage: bo
 type Result = { ok: true; link: string; unchecked?: boolean } | { ok: false; error: string };
 
 // With checking switched off: accept any X post link, tidied, without asking X
-function formatOnly(url: string): Result {
+export function formatOnly(url: string): Result {
   const m = POST_LINK.exec(url.trim());
   if (!m) return { ok: false, error: "Paste the link to your post. It looks like x.com/you/status/123…" };
   return { ok: true, link: `https://x.com/${m[1]}/status/${m[2]}`, unchecked: true };

@@ -105,19 +105,33 @@ const TASKS = [
 ] as const;
 type TaskKey = (typeof TASKS)[number]["id"];
 
-function Tasks({ done, onDo }: { done: Set<TaskKey>; onDo: (id: TaskKey) => void }) {
+// The quote is the one task that needs proof: the link to it
+const QUOTE_LINK = /^(?:https?:\/\/)?(?:www\.|mobile\.)?(?:x|twitter)\.com\/(\w{1,15})\/status(?:es)?\/\d+/i;
+const quoteOk = (s: string) => {
+  const m = QUOTE_LINK.exec(s.trim());
+  return !!m && m[1].toLowerCase() !== X_HANDLE.slice(1).toLowerCase();
+};
+
+function Tasks({ done, onDo, quote, setQuote }: { done: Set<TaskKey>; onDo: (id: TaskKey) => void; quote: string; setQuote: (s: string) => void }) {
   return (
     <ol className="mt-5 grid gap-2.5">
       {TASKS.map((t, i) => {
         const ok = done.has(t.id);
         return (
-          <li key={t.id} className={`flex items-center gap-3 rounded-2xl border-2 px-4 py-2.5 transition ${ok ? "border-neon/50 bg-neon/[.07]" : "border-white/10 bg-white/[.03]"}`}>
+          <li key={t.id} className={`flex flex-wrap items-center gap-3 rounded-2xl border-2 px-4 py-2.5 transition ${ok ? "border-neon/50 bg-neon/[.07]" : "border-white/10 bg-white/[.03]"}`}>
             <span aria-hidden className={`grid h-7 w-7 shrink-0 place-items-center rounded-full border-2 text-sm font-extrabold ${ok ? "border-neon bg-neon text-ink shadow-[0_0_12px_rgb(204_255_0/0.6)]" : "border-white/30"}`}>{ok ? "✓" : i + 1}</span>
             <span className="font-bold">{t.label}</span>
             <button type="button" onClick={() => { openX(t.url); onDo(t.id); }} className={`btn ml-auto shrink-0 px-4 py-1.5 text-sm ${ok ? "btn-ghost" : "btn-neon"}`}>
               {ok ? "Done" : t.button}
               {ok && <span className="sr-only"> (open again)</span>}
             </button>
+            {t.id === "quote" && ok && (
+              <div className="basis-full pb-1 pt-1">
+                <label htmlFor="quote-link" className="text-sm font-bold text-white/80">Paste the link to your quote. No link, no claim.</label>
+                <input id="quote-link" value={quote} onChange={(e) => setQuote(e.target.value)} placeholder="https://x.com/you/status/…" spellCheck={false} autoComplete="off" className={`${field} mt-1.5 font-mono text-sm`} />
+                {quote.trim() && !quoteOk(quote) && <p className="mt-1.5 text-sm font-bold text-[#ffb3a3]">That isn&apos;t the link to your own post on X.</p>}
+              </div>
+            )}
           </li>
         );
       })}
@@ -144,7 +158,8 @@ function ClaimBox({ onClaimed, ended }: { onClaimed: () => void; ended: boolean 
       localStorage.setItem(TASKS_SAVED, JSON.stringify([...next]));
       return next;
     });
-  const allDone = TASKS.every((t) => done.has(t.id));
+  const [quote, setQuote] = useState("");
+  const allDone = TASKS.every((t) => done.has(t.id)) && quoteOk(quote);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [mine, setMine] = useState<{ claim: ClaimResult; already?: boolean } | null>(null);
@@ -165,7 +180,7 @@ function ClaimBox({ onClaimed, ended }: { onClaimed: () => void; ended: boolean 
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch("/api/claim", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ wallet, check }) });
+      const res = await fetch("/api/claim", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ wallet, check, quote: check ? undefined : quote.trim() }) });
       const d = await res.json();
       if (d.eligible) {
         if (!d.open.length) setError(d.eligible.length === 1 ? `All the spots for ${d.eligible[0]} holders are claimed.` : "All the spots for your communities are claimed.");
@@ -219,9 +234,9 @@ function ClaimBox({ onClaimed, ended }: { onClaimed: () => void; ended: boolean 
 
         <h2 className="mt-7 text-2xl font-extrabold">Do the tasks to claim</h2>
         <p className="mt-2 text-white/80">Each one opens X. Come back here when it&apos;s done.</p>
-        <Tasks done={done} onDo={markDone} />
+        <Tasks done={done} onDo={markDone} quote={quote} setQuote={setQuote} />
         <button type="button" disabled={busy || !allDone} onClick={() => call(checked.wallet, false)} className="btn btn-neon mt-6 w-full text-lg">
-          {busy ? "Locking your spot…" : allDone ? "Claim my spot" : `Do all ${TASKS.length} tasks to claim`}
+          {busy ? "Locking your spot…" : allDone ? "Claim my spot" : TASKS.every((t) => done.has(t.id)) ? "Paste your quote link to claim" : `Do all ${TASKS.length} tasks to claim`}
         </button>
         {error && <Problem>{error}</Problem>}
       </div>
