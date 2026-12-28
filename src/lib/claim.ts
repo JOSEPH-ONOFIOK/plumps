@@ -36,9 +36,9 @@ export const CLAIM_PUBLIC = true;
 
 // false: the claim is closed. New claims are refused; locked spots stay.
 export const CLAIM_OPEN = true;
-// No new claims after this moment (Dec 29, 2 PM PST),
+// No new claims after this moment (Dec 28, 9:40 PM PST),
 // except for communities with a deadline of their own (`ends`)
-export const CLAIM_ENDS = Date.parse("2026-12-29T22:00:00Z");
+export const CLAIM_ENDS = Date.parse("2026-12-29T05:40:00Z");
 const endOf = (c: Community) => c.ends ?? CLAIM_ENDS;
 // The last deadline of all: what the countdown runs to
 export const CLAIM_LAST = Math.max(...COMMUNITIES.map(endOf));
