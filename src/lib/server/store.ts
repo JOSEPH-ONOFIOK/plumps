@@ -2,7 +2,7 @@ import { cookies } from "next/headers";
 import { cookieBase, sign, unsign } from "./auth";
 import type { Entry } from "../entry";
 import { site } from "../site";
-import { CLAIM_PER } from "../claim";
+import { spotsFor } from "../claim";
 
 // Storage:
 //   Upstash Redis   when UPSTASH_REDIS_REST_URL + UPSTASH_REDIS_REST_TOKEN are set.
@@ -40,7 +40,7 @@ interface Store {
   pulse(recent: number, top: number): Promise<PulseData>;
   // Holder claim: the next holder spot for this wallet, or the one it already has.
   // Atomic, like claimSpot: takes a spot in the first of these communities with room,
-  // never past CLAIM_PER each. "full": none of them has a spot left.
+  // never past spotsFor(community). "full": none of them has a spot left.
   // quote: the link to their quote post; one link can't claim for two wallets ("quote_used")
   claimHolder(wallet: string, communities: string[], quote: string): Promise<HolderClaim | "full" | "quote_used">;
   // The spot this wallet claimed, if any
@@ -60,7 +60,6 @@ export type Lock = { handle: string; spot: number; at: number; wait?: true };
 const RECENT_MAX = 20;
 
 const CAP = site.listCap;
-const HPER = CLAIM_PER;
 const WCAP = site.waitlistCap;
 // Redis counter, per-person key prefix and size of each list
 const LISTS = { list: { counter: "spots", mine: "spot:", cap: CAP }, wait: { counter: "wait", mine: "wait:", cap: WCAP } } as const;
@@ -150,7 +149,7 @@ const upstash: Store = {
   },
   async claimHolder(wallet, communities, quote) {
     const w = wallet.toLowerCase();
-    const r = await redis<string | number>("EVAL", CLAIM_HOLDER, 0, w, HPER, Date.now(), quote, ...communities);
+    const r = await redis<string | number>("EVAL", CLAIM_HOLDER, 0, w, Date.now(), quote, ...communities.flatMap((c) => [c, spotsFor(c)]));
     return r === -1 ? "full" : r === -2 ? "quote_used" : parseHolder(w, String(r));
   },
   async holderOf(wallet) {
@@ -203,17 +202,17 @@ end
 redis.call('SET', KEYS[2], n)
 return n`;
 
-// Holder claim, in one step inside Redis: one spot per wallet, at most CLAIM_PER per community.
-// ARGV: wallet, per, time, quote link, then the communities the wallet holds, in order of preference.
+// Holder claim, in one step inside Redis: one spot per wallet, at most spotsFor(community) each.
+// ARGV: wallet, time, quote link, then a community and its limit for each one the wallet holds, in order of preference.
 // hclist holds "n|community|time" per wallet; hcby counts spots per community.
 const CLAIM_HOLDER = `
-local w, per, t, q = ARGV[1], tonumber(ARGV[2]), ARGV[3], ARGV[4]
+local w, t, q = ARGV[1], ARGV[2], ARGV[3]
 local mine = redis.call('HGET', 'hclist', w)
 if mine then return mine end
 local by = redis.call('HGET', 'hcquote', q)
 if by and by ~= w then return -2 end
-for i = 5, #ARGV do
-  local c = ARGV[i]
+for i = 4, #ARGV, 2 do
+  local c, per = ARGV[i], tonumber(ARGV[i + 1])
   if tonumber(redis.call('HGET', 'hcby', c) or '0') < per then
     redis.call('HINCRBY', 'hcby', c, 1)
     local n = redis.call('INCR', 'hclaims')
@@ -323,7 +322,7 @@ const cookie: Store = {
     if (mine) return mine;
     if ([...localHolders.values()].some((h) => h.quote === quote)) return "quote_used";
     const taken = (c: string) => [...localHolders.values()].filter((h) => h.community === c).length;
-    const community = communities.find((c) => taken(c) < HPER);
+    const community = communities.find((c) => taken(c) < spotsFor(c));
     if (!community) return "full";
     const rec = { wallet: w, n: localHolders.size + 1, community, at: Date.now(), quote };
     localHolders.set(w, rec);

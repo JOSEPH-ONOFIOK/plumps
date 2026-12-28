@@ -1,4 +1,4 @@
-// Holder claim: holders of partner Robinhood Chain collections claim a free Plumps mint spot.
+// Holder claim: holders of partner collections (Robinhood Chain, and some on Ethereum) claim a free Plumps mint spot.
 // Shared by the API and the UI. A pool of its own, separate from the numbered list.
 //
 // Paste a wallet, and if it holds one of these it gets a spot: one per wallet, first come,
@@ -7,8 +7,10 @@
 import { X_HANDLE, site } from "./site";
 
 // contracts: [] = not checked yet (add the address to switch it on)
-export type Community = { name: string; contracts: string[]; logo: string };
-const rh = (name: string, logo: string, ...contracts: string[]): Community => ({ name, contracts, logo: `/communities/${logo}` });
+// spots: this community's own limit, when it isn't CLAIM_PER. ends: its own deadline, when it isn't CLAIM_ENDS
+export type Chain = "robinhood" | "ethereum";
+export type Community = { name: string; contracts: string[]; logo: string; chain: Chain; spots?: number; ends?: number };
+const rh = (name: string, logo: string, ...contracts: string[]): Community => ({ name, contracts, logo: `/communities/${logo}`, chain: "robinhood" });
 
 export const COMMUNITIES: Community[] = [
   rh("CCFF00", "ccff00.svg", "0x505a22ffed8d37ebe580ffd98d2cdb0021189146"),
@@ -23,6 +25,7 @@ export const COMMUNITIES: Community[] = [
   rh("PERPs", "perps.jpg", "0x09d540a877a1bd07e4808e54e9de33e634cd5119"), // opensea.io/collection/perpsquad
   rh("Spacerz", "spacerz.jpg", "0xfa4ba3b58d937a68da3abf98a1dbaaef2da090d0"), // opensea.io/collection/spacerz-rh (x.com/SpacerzNFT), not the Polygon "spacerz"
   rh("Enter The Anime", "enter-the-anime.jpg", "0x08a72b0ad0ab7ffd1599d4b5a1b6373126ad0f68"), // opensea.io/collection/entertheanime-by-etalabs
+  { ...rh("RebelKin", "rebelkin.jpg", "0xf061ce71fb0371316e256b45c0b21b35d0e32f21"), chain: "ethereum", spots: 50, ends: Date.parse("2026-12-29T12:15:00Z") }, // opensea.io/collection/official-rebelkin
 ];
 
 export const logoOf = (name?: string) => COMMUNITIES.find((c) => c.name === name)?.logo;
@@ -33,19 +36,26 @@ export const CLAIM_PUBLIC = true;
 
 // false: the claim is closed. New claims are refused; locked spots stay.
 export const CLAIM_OPEN = true;
-// The claim runs 24 hours: no new claims after this moment (Dec 24, 1:30 PM PST)
+// The claim runs 24 hours: no new claims after this moment (Dec 24, 1:30 PM PST),
+// except for communities with a deadline of their own (`ends`)
 export const CLAIM_ENDS = Date.parse("2026-12-24T21:30:00Z");
-export const claimLive = (now = Date.now()) => CLAIM_OPEN && now < CLAIM_ENDS;
-// Holder spots per community, first come. Enforced in the database, so it can't be passed.
+const endOf = (c: Community) => c.ends ?? CLAIM_ENDS;
+// The last deadline of all: what the countdown runs to
+export const CLAIM_LAST = Math.max(...COMMUNITIES.map(endOf));
+// The communities that can claim right now
+export const liveCommunities = (now = Date.now()) => (CLAIM_OPEN ? COMMUNITIES.filter((c) => now < endOf(c)).map((c) => c.name) : []);
+export const claimLive = (now = Date.now()) => liveCommunities(now).length > 0;
+// Holder spots per community (unless it sets its own `spots`), first come. Enforced in the database, so it can't be passed.
 export const CLAIM_PER = 60;
-export const CLAIM_CAP = CLAIM_PER * COMMUNITIES.length;
+export const spotsFor = (name: string) => COMMUNITIES.find((c) => c.name === name)?.spots ?? CLAIM_PER;
+export const CLAIM_CAP = COMMUNITIES.reduce((sum, c) => sum + (c.spots ?? CLAIM_PER), 0);
 
 // The post a holder shares once their spot is locked
 // The comment task's starting text, posted before claiming
 export const claimCommentText = `Claiming my free ${X_HANDLE} mint 🐻💤`;
 
 export const claimShareText = (community: string) =>
-  `Claimed my free ${X_HANDLE} mint as a ${community} holder 🐻💤\n\nRobinhood Chain holders claim free 👇\n${site.url.replace(/^https?:\/\//, "")}/claim`;
+  `Claimed my free ${X_HANDLE} mint as a ${community} holder 🐻💤\n\n${community} holders claim free 👇\n${site.url.replace(/^https?:\/\//, "")}/claim`;
 
 // A locked holder spot, as the claim API returns it
 export type ClaimResult = { wallet: string; n: number; community: string; at: number };

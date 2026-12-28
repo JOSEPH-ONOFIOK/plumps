@@ -9,7 +9,7 @@ import { Footer, Nav, Notice } from "@/components/ui";
 export const metadata: Metadata = {
   title: "Plumps holder claim",
   robots: CLAIM_PUBLIC ? undefined : { index: false, follow: false },
-  description: "Hold an NFT from a partner Robinhood Chain community? Claim a free Plumps mint spot.",
+  description: "Hold an NFT from a partner community? Claim a free Plumps mint spot.",
 };
 
 // Hidden until CLAIM_PUBLIC: only a signed-in admin sees it. The check reads the admin

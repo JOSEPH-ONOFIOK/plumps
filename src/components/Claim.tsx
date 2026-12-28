@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { CLAIM_CAP, CLAIM_ENDS, CLAIM_PER, COMMUNITIES, claimCommentText, claimShareText, logoOf, type ClaimResult, type ClaimStats } from "@/lib/claim";
+import { CLAIM_CAP, CLAIM_LAST, COMMUNITIES, claimCommentText, claimShareText, liveCommunities, logoOf, spotsFor, type ClaimResult, type ClaimStats } from "@/lib/claim";
 import { WALLET } from "@/lib/entry";
 import { PINNED_ID, X_HANDLE, site } from "@/lib/site";
 
@@ -35,8 +35,15 @@ function useNow() {
   return now;
 }
 
+// The communities still open, when others have closed; null when all are open or none is.
+// Before mounting it assumes the last window, so the server and browser render the same.
+function onlyOpen(now: number | null): string[] | null {
+  const live = liveCommunities(now ?? CLAIM_LAST - 1);
+  return live.length && live.length < COMMUNITIES.length ? live : null;
+}
+
 function Countdown({ now }: { now: number | null }) {
-  const left = now === null ? null : Math.max(0, CLAIM_ENDS - now);
+  const left = now === null ? null : Math.max(0, CLAIM_LAST - now);
   if (left === 0) return <p className="mt-5 text-2xl font-extrabold text-white/70">The holder claim has ended.</p>;
   const s = left === null ? null : Math.floor(left / 1000);
   const parts = s === null ? ["--", "--", "--"] : [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map((v) => String(v).padStart(2, "0"));
@@ -75,7 +82,7 @@ function useStats() {
   return { stats, refresh: () => setTick((t) => t + 1) };
 }
 
-function Bar({ stats }: { stats: ClaimStats | null }) {
+function Bar({ stats, only }: { stats: ClaimStats | null; only: string[] | null }) {
   const claimed = stats?.claimed ?? 0;
   const cap = stats?.cap ?? CLAIM_CAP;
   return (
@@ -86,7 +93,7 @@ function Bar({ stats }: { stats: ClaimStats | null }) {
       <div role="progressbar" aria-label="Holder spots claimed" aria-valuemin={0} aria-valuemax={cap} aria-valuenow={claimed} className="mt-2 h-6 overflow-hidden rounded-full border border-white/20 bg-white/[.06]">
         <div className="h-full rounded-full bg-gradient-to-r from-green to-neon shadow-[0_0_16px_rgb(204_255_0/0.6)] transition-[width] duration-700" style={{ width: `${Math.min(100, (claimed / cap) * 100)}%` }} />
       </div>
-      <p className="mt-2 text-white/70">{claimed >= cap ? "Every holder spot is gone." : `${fmt(cap - claimed)} left. First come, one per wallet.`}</p>
+      <p className="mt-2 text-white/70">{claimed >= cap ? "Every holder spot is gone." : only ? `Open now for ${only.join(", ")} holders. First come, one per wallet.` : `${fmt(cap - claimed)} left. First come, one per wallet.`}</p>
     </div>
   );
 }
@@ -247,7 +254,7 @@ function ClaimBox({ onClaimed, ended }: { onClaimed: () => void; ended: boolean 
     <form onSubmit={submit} className="panel rounded-[2rem] p-6 sm:p-8">
       <h2 className="text-2xl font-extrabold">Check your wallet</h2>
       <label htmlFor="claim-wallet" className="mt-2 block text-white/80">
-        Paste the Robinhood Chain wallet that holds your NFT to see if you&apos;re eligible. It&apos;s the wallet that mints. No connecting, no signing.
+        Paste the wallet that holds your NFT to see if you&apos;re eligible. It&apos;s the wallet that mints. No connecting, no signing.
       </label>
       <div className="mt-5 flex flex-col gap-2 sm:flex-row">
         <input id="claim-wallet" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="0x…" spellCheck={false} autoComplete="off" className={`${field} font-mono text-sm`} />
@@ -293,6 +300,7 @@ function Ticket({ claim, already, onAnother }: { claim: ClaimResult; already?: b
 // ---------- who's eligible: every community on a ring around the bear ----------
 function Orbit({ stats, now }: { stats: ClaimStats | null; now: number | null }) {
   const n = COMMUNITIES.length;
+  const only = onlyOpen(now);
   return (
     <section aria-labelledby="who" className="relative">
       <div className="text-center">
@@ -302,7 +310,7 @@ function Orbit({ stats, now }: { stats: ClaimStats | null; now: number | null })
         </p>
         <Countdown now={now} />
         <h1 id="who" className="fat mt-4 text-[clamp(2.4rem,6vw,4.8rem)]">
-          {n} Robinhood Chain <span className="glow text-neon">communities</span> claim free
+          {only ? <><span className="glow text-neon">{only.join(", ")}</span> holders claim free</> : <>{n} <span className="glow text-neon">communities</span> claim free</>}
         </h1>
       </div>
 
@@ -322,7 +330,8 @@ function Orbit({ stats, now }: { stats: ClaimStats | null; now: number | null })
                 <div className="orbit-upright group flex flex-col items-center">
                   <Logo name={c.name} className="w-full border-[3px] border-white/20 transition duration-300 group-hover:scale-110 group-hover:border-neon group-hover:shadow-[0_0_28px_rgb(204_255_0/0.55)]" />
                   <span className="mt-1.5 hidden w-[150%] text-center text-[0.72rem] font-extrabold leading-tight sm:block">{c.name}</span>
-                  {claimed >= CLAIM_PER && <span className="mt-0.5 hidden text-[0.62rem] font-extrabold uppercase text-white/40 sm:block">Full</span>}
+                  {claimed >= spotsFor(c.name) && <span className="mt-0.5 hidden text-[0.62rem] font-extrabold uppercase text-white/40 sm:block">Full</span>}
+                  {claimed < spotsFor(c.name) && only && !only.includes(c.name) && <span className="mt-0.5 hidden text-[0.62rem] font-extrabold uppercase text-white/40 sm:block">Closed</span>}
                 </div>
               </li>
             );
@@ -343,7 +352,8 @@ function Orbit({ stats, now }: { stats: ClaimStats | null; now: number | null })
 export default function ClaimApp() {
   const { stats, refresh } = useStats();
   const now = useNow();
-  const ended = (now !== null && now >= CLAIM_ENDS) || stats?.open === false;
+  const ended = (now !== null && now >= CLAIM_LAST) || stats?.open === false;
+  const only = onlyOpen(now);
   return (
     <div className="relative mx-auto max-w-[72rem] px-5 pb-24 pt-8 sm:px-8 md:pt-12">
       <Orbit stats={stats} now={now} />
@@ -352,8 +362,8 @@ export default function ClaimApp() {
           <h2 className="fat text-[clamp(2.2rem,4.5vw,3.6rem)]">
             Hold one? <span className="glow text-neon">Claim a free Plump.</span>
           </h2>
-          <p className="mt-4 max-w-md text-xl text-white/80">If your wallet holds any of these, you get a free mint spot of your own, on top of the list. Check your wallet, do four quick tasks, and it&apos;s locked. You have 24 hours.</p>
-          <Bar stats={stats} />
+          <p className="mt-4 max-w-md text-xl text-white/80">If your wallet holds {only ? `a ${only.join(" or ")} NFT` : "any of these"}, you get a free mint spot of your own, on top of the list. Check your wallet, do four quick tasks, and it&apos;s locked. You have 24 hours.</p>
+          <Bar stats={stats} only={only} />
         </div>
         <ClaimBox onClaimed={refresh} ended={ended} />
       </div>

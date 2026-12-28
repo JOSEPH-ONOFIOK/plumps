@@ -1,6 +1,6 @@
 import { bad } from "@/lib/server/api";
 import { clientIp } from "@/lib/server/auth";
-import { CLAIM_CAP, CLAIM_ENDS, CLAIM_PER, CLAIM_PUBLIC, claimLive, type ClaimResult, type ClaimStats } from "@/lib/claim";
+import { CLAIM_CAP, CLAIM_LAST, CLAIM_PUBLIC, claimLive, liveCommunities, spotsFor, type ClaimResult, type ClaimStats } from "@/lib/claim";
 import { isAdmin } from "@/lib/server/admin";
 import { WALLET } from "@/lib/entry";
 import { X_HANDLE } from "@/lib/site";
@@ -12,8 +12,8 @@ import { formatOnly } from "@/lib/server/xpost";
 // those still have spots. Claims nothing.
 // POST { wallet, quote } → claims a holder spot for that wallet. quote: the link to their
 // comment on the claim post, required, one wallet per link. No X account, no signing:
-// if the wallet holds a listed NFT on Robinhood Chain it gets the next spot, one per
-// wallet, up to CLAIM_PER per community. Asking again for a wallet that already claimed returns its spot.
+// if the wallet holds a listed NFT it gets the next spot, one per
+// wallet, up to spotsFor(community) each. Asking again for a wallet that already claimed returns its spot.
 // Hidden until CLAIM_PUBLIC: answers like it isn't there, except to a signed-in admin
 const hidden = async () => !CLAIM_PUBLIC && !(await isAdmin());
 const notFound = () => new Response("Not found", { status: 404 });
@@ -56,14 +56,18 @@ async function claim(req: Request) {
   if (q && !q.ok) return bad("Paste the link to your comment. It looks like x.com/you/status/123…");
   if (q?.ok && q.link.toLowerCase().includes(`/${X_HANDLE.slice(1).toLowerCase()}/status/`)) return bad("That's our post. Paste the link to your own comment on it.");
 
-  const { found, down } = await findHoldings(wallet);
-  if (!found.length) {
+  const { found: held, down } = await findHoldings(wallet);
+  if (!held.length) {
     return down
-      ? bad("We couldn't read Robinhood Chain just now. Try again in a minute.", 503)
-      : bad("No NFT from the listed communities in this wallet on Robinhood Chain.");
+      ? bad("We couldn't check your wallet just now. Try again in a minute.", 503)
+      : bad("No NFT from the listed communities in this wallet.");
   }
+  // only communities whose own deadline hasn't passed
+  const live = liveCommunities();
+  const found = held.filter((c) => live.includes(c));
+  if (!found.length) return bad(`The claim for ${held.join(", ")} holders has ended.${live.length ? ` Open now: ${live.join(", ")}.` : ""}`, 403);
   if (check) {
-    const open = found.filter((c) => (stats.byCommunity[c] ?? 0) < CLAIM_PER);
+    const open = found.filter((c) => (stats.byCommunity[c] ?? 0) < spotsFor(c));
     return Response.json({ eligible: found, open });
   }
   if (!q?.ok) return bad("Paste the link to your comment.");
@@ -84,7 +88,7 @@ export async function GET(req: Request) {
     return Response.json({ claim: c ? pub(c) : null }, { headers: { "Cache-Control": "no-store" } });
   }
   const s = await store.holderStats().catch(() => ({ claimed: 0, byCommunity: {} }));
-  const data: ClaimStats = { ...s, cap: CLAIM_CAP, open: claimLive(), endsAt: CLAIM_ENDS };
+  const data: ClaimStats = { ...s, cap: CLAIM_CAP, open: claimLive(), endsAt: CLAIM_LAST };
   // not cached by the CDN while hidden, so an admin's answer never reaches the public
   return Response.json(data, { headers: { "Cache-Control": CLAIM_PUBLIC ? "public, s-maxage=15, stale-while-revalidate=30" : "private, no-store" } });
 }
