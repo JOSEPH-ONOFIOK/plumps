@@ -42,6 +42,15 @@ function onlyOpen(now: number | null): string[] | null {
   return live.length && live.length < COMMUNITIES.length ? live : null;
 }
 
+// What's left for one community: "12 left", "Full" or "Closed". null until the count has loaded.
+function spotsLeft(name: string, stats: ClaimStats | null, now: number | null) {
+  if (!stats?.byCommunity) return null;
+  const n = Math.max(0, spotsFor(name) - (stats.byCommunity[name] ?? 0));
+  if (!n) return { open: false, text: "Full" };
+  if (!stats.open || !liveCommunities(now ?? CLAIM_LAST - 1).includes(name)) return { open: false, text: "Closed" };
+  return { open: true, text: `${fmt(n)} left` };
+}
+
 function Countdown({ now }: { now: number | null }) {
   const left = now === null ? null : Math.max(0, CLAIM_LAST - now);
   if (left === 0) return <p className="mt-5 text-2xl font-extrabold text-white/70">The holder claim has ended.</p>;
@@ -324,14 +333,13 @@ function Orbit({ stats, now }: { stats: ClaimStats | null; now: number | null })
         <img src="/art/green-fur.webp" alt="" className="breathe absolute left-1/2 top-[22%] w-[46%] -translate-x-1/2 [mask-image:linear-gradient(#000_62%,transparent_92%)]" />
         <ul className="orbit-spin absolute inset-0">
           {COMMUNITIES.map((c, i) => {
-            const claimed = stats?.byCommunity[c.name] ?? 0;
+            const left = spotsLeft(c.name, stats, now);
             return (
               <li key={c.name} className="orbit-item" style={{ ["--a" as string]: `${(i * 360) / n}deg` }}>
                 <div className="orbit-upright group flex flex-col items-center">
                   <Logo name={c.name} className="w-full border-[3px] border-white/20 transition duration-300 group-hover:scale-110 group-hover:border-neon group-hover:shadow-[0_0_28px_rgb(204_255_0/0.55)]" />
                   <span className="mt-1.5 hidden w-[150%] text-center text-[0.72rem] font-extrabold leading-tight sm:block">{c.name}</span>
-                  {claimed >= spotsFor(c.name) && <span className="mt-0.5 hidden text-[0.62rem] font-extrabold uppercase text-white/40 sm:block">Full</span>}
-                  {claimed < spotsFor(c.name) && only && !only.includes(c.name) && <span className="mt-0.5 hidden text-[0.62rem] font-extrabold uppercase text-white/40 sm:block">Closed</span>}
+                  {left && <span className={`mt-0.5 hidden text-[0.68rem] font-extrabold uppercase sm:block ${left.open ? "text-neon" : "text-white/40"}`}>{left.text}</span>}
                 </div>
               </li>
             );
@@ -341,9 +349,15 @@ function Orbit({ stats, now }: { stats: ClaimStats | null; now: number | null })
 
       {/* names, for phones where the ring has no room for them */}
       <ul className="mx-auto -mt-2 flex max-w-xl flex-wrap justify-center gap-2 sm:hidden">
-        {COMMUNITIES.map((c) => (
-          <li key={c.name} className="rounded-full border border-white/15 bg-white/[.05] px-3 py-1 text-sm font-bold">{c.name}</li>
-        ))}
+        {COMMUNITIES.map((c) => {
+          const left = spotsLeft(c.name, stats, now);
+          return (
+            <li key={c.name} className="rounded-full border border-white/15 bg-white/[.05] px-3 py-1 text-sm font-bold">
+              {c.name}
+              {left && <span className={`ml-1.5 ${left.open ? "text-neon" : "text-white/40"}`}>{left.text}</span>}
+            </li>
+          );
+        })}
       </ul>
     </section>
   );
@@ -362,7 +376,7 @@ export default function ClaimApp() {
           <h2 className="fat text-[clamp(2.2rem,4.5vw,3.6rem)]">
             Hold one? <span className="glow text-neon">Claim a free Plump.</span>
           </h2>
-          <p className="mt-4 max-w-md text-xl text-white/80">If your wallet holds {only ? `a ${only.join(" or ")} NFT` : "any of these"}, you get a free mint spot of your own, on top of the list. Check your wallet, do four quick tasks, and it&apos;s locked. You have 24 hours.</p>
+          <p className="mt-4 max-w-md text-xl text-white/80">If your wallet holds {only ? `a ${only.join(" or ")} NFT` : "any of these"}, you get a free mint spot of your own, on top of the list. Check your wallet, do four quick tasks, and it&apos;s locked. Claim before the countdown ends.</p>
           <Bar stats={stats} only={only} />
         </div>
         <ClaimBox onClaimed={refresh} ended={ended} />

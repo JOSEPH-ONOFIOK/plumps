@@ -25,7 +25,7 @@ export const COMMUNITIES: Community[] = [
   rh("PERPs", "perps.jpg", "0x09d540a877a1bd07e4808e54e9de33e634cd5119"), // opensea.io/collection/perpsquad
   rh("Spacerz", "spacerz.jpg", "0xfa4ba3b58d937a68da3abf98a1dbaaef2da090d0"), // opensea.io/collection/spacerz-rh (x.com/SpacerzNFT), not the Polygon "spacerz"
   rh("Enter The Anime", "enter-the-anime.jpg", "0x08a72b0ad0ab7ffd1599d4b5a1b6373126ad0f68"), // opensea.io/collection/entertheanime-by-etalabs
-  { ...rh("RebelKin", "rebelkin.jpg", "0xf061ce71fb0371316e256b45c0b21b35d0e32f21"), chain: "ethereum", spots: 50, ends: Date.parse("2026-12-29T12:15:00Z") }, // opensea.io/collection/official-rebelkin
+  { ...rh("RebelKin", "rebelkin.jpg", "0xf061ce71fb0371316e256b45c0b21b35d0e32f21"), chain: "ethereum", spots: 50 }, // opensea.io/collection/official-rebelkin
 ];
 
 export const logoOf = (name?: string) => COMMUNITIES.find((c) => c.name === name)?.logo;
@@ -36,9 +36,9 @@ export const CLAIM_PUBLIC = true;
 
 // false: the claim is closed. New claims are refused; locked spots stay.
 export const CLAIM_OPEN = true;
-// The claim runs 24 hours: no new claims after this moment (Dec 24, 1:30 PM PST),
+// No new claims after this moment (Dec 29, 2 PM PST),
 // except for communities with a deadline of their own (`ends`)
-export const CLAIM_ENDS = Date.parse("2026-12-24T21:30:00Z");
+export const CLAIM_ENDS = Date.parse("2026-12-29T22:00:00Z");
 const endOf = (c: Community) => c.ends ?? CLAIM_ENDS;
 // The last deadline of all: what the countdown runs to
 export const CLAIM_LAST = Math.max(...COMMUNITIES.map(endOf));
@@ -46,7 +46,7 @@ export const CLAIM_LAST = Math.max(...COMMUNITIES.map(endOf));
 export const liveCommunities = (now = Date.now()) => (CLAIM_OPEN ? COMMUNITIES.filter((c) => now < endOf(c)).map((c) => c.name) : []);
 export const claimLive = (now = Date.now()) => liveCommunities(now).length > 0;
 // Holder spots per community (unless it sets its own `spots`), first come. Enforced in the database, so it can't be passed.
-export const CLAIM_PER = 60;
+export const CLAIM_PER = 120;
 export const spotsFor = (name: string) => COMMUNITIES.find((c) => c.name === name)?.spots ?? CLAIM_PER;
 export const CLAIM_CAP = COMMUNITIES.reduce((sum, c) => sum + (c.spots ?? CLAIM_PER), 0);
 
@@ -55,7 +55,7 @@ export const CLAIM_CAP = COMMUNITIES.reduce((sum, c) => sum + (c.spots ?? CLAIM_
 export const claimCommentText = `Claiming my free ${X_HANDLE} mint 🐻💤`;
 
 export const claimShareText = (community: string) =>
-  `Claimed my free ${X_HANDLE} mint as a ${community} holder 🐻💤\n\n${community} holders claim free 👇\n${site.url.replace(/^https?:\/\//, "")}/claim`;
+  `Claimed my free ${X_HANDLE} mint as a ${community} holder 🐻💤\n\nHolders of ${COMMUNITIES.length} communities claim free 👇\n${site.url.replace(/^https?:\/\//, "")}/claim`;
 
 // A locked holder spot, as the claim API returns it
 export type ClaimResult = { wallet: string; n: number; community: string; at: number };
